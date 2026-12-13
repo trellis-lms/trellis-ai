@@ -23,6 +23,7 @@ class AuthTokens(BaseModel):
         populate_by_name=True,
     )
     access_token: Annotated[str, Field(alias="accessToken")]
+    previous_session_replaced: Annotated[bool | None, Field(alias="previousSessionReplaced")] = None
     refresh_token: Annotated[str, Field(alias="refreshToken")]
 
 

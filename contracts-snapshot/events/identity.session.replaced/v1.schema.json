@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trellis.dev/contracts/events/identity.session.replaced/v1.schema.json",
+  "title": "IdentitySessionReplacedV1",
+  "description": "Payload of identity.session.replaced v1, emitted by the identity module whenever a newer sign-in supersedes an active native or OIDC session on the same principal.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "principalId",
+    "replacedSessionKey",
+    "newSessionKey",
+    "identityOrigin",
+    "replacedAt"
+  ],
+  "properties": {
+    "principalId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "replacedSessionKey": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "newSessionKey": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "identityOrigin": {
+      "type": "string",
+      "enum": ["NATIVE", "OIDC"]
+    },
+    "replacedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "eventId": "01a1d97f-e500-7d85-a591-84b62830fb14",
+  "eventType": "identity.session.replaced",
+  "eventVersion": 1,
+  "aggregateType": "UserSession",
+  "aggregateId": "101",
+  "partitionKey": "42",
+  "occurredAt": "2026-12-13T10:00:00Z",
+  "producer": "trellis-backend",
+  "correlationId": "req-7c4d1f9e",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "actor": {
+    "type": "USER",
+    "id": "42"
+  },
+  "payload": {
+    "principalId": "42",
+    "replacedSessionKey": "101",
+    "newSessionKey": "102",
+    "identityOrigin": "NATIVE",
+    "replacedAt": "2026-12-13T10:00:00Z"
+  }
+}
