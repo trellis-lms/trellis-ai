@@ -35,6 +35,7 @@ class QueryParam(StrEnum):
     OCCURRED_TO = "occurredTo"
     QUERY = "query"
     ROLE = "role"
+    SCOPE = "scope"
     SCOPE_ID = "scopeId"
     SCOPE_TYPE = "scopeType"
     STATUS = "status"

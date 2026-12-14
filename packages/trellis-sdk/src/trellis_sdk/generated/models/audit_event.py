@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 from typing import Annotated
-from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
@@ -21,7 +20,7 @@ class AuditEventView(BaseModel):
     aggregate_id: Annotated[str | None, Field(alias="aggregateId")] = None
     aggregate_type: Annotated[str, Field(alias="aggregateType")]
     correlation_id: Annotated[str, Field(alias="correlationId")]
-    event_id: Annotated[UUID, Field(alias="eventId")]
+    event_id: Annotated[str, Field(alias="eventId")]
     id: int
     occurred_at: Annotated[AwareDatetime, Field(alias="occurredAt")]
     trace_id: Annotated[str | None, Field(alias="traceId")] = None

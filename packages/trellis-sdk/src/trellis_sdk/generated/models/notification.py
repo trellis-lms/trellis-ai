@@ -38,7 +38,7 @@ class Status2(StrEnum):
     ARCHIVED = "ARCHIVED"
 
 
-class NotificationSummary(BaseModel):
+class NotificationListItemView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
         populate_by_name=True,
@@ -50,6 +50,16 @@ class NotificationSummary(BaseModel):
     severity: Severity
     status: Status2
     title: str
+
+
+class NotificationPage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    has_next: Annotated[bool, Field(alias="hasNext")]
+    items: list[NotificationListItemView]
+    next_cursor: Annotated[str | None, Field(alias="nextCursor")] = None
 
 
 class NotificationView(BaseModel):
@@ -68,13 +78,3 @@ class NotificationView(BaseModel):
     title: str
     updated_at: Annotated[AwareDatetime, Field(alias="updatedAt")]
     version: int
-
-
-class NotificationPage(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    has_next: Annotated[bool, Field(alias="hasNext")]
-    items: list[NotificationSummary]
-    next_cursor: Annotated[str | None, Field(alias="nextCursor")] = None
