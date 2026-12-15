@@ -5,11 +5,16 @@
 * Retries use the shared :class:`~trellis_core.backoff.Backoff`. Retried: connection errors,
   timeouts, 502/503/504, and 429 honouring ``Retry-After``. Only idempotent methods are retried,
   unless the request carries an ``Idempotency-Key`` header.
+* Retries wait a fully jittered backoff, and a ``Retry-After`` is stretched by up to
+  ``retry_after_jitter`` so workers that were all told "wait 5 s" do not return in the same instant.
+* A :class:`~trellis_sdk.breaker.CircuitBreaker` counts consecutive 429/503/connection failures and
+  fails fast with ``CircuitOpenError`` while the backend sheds load, then lets one probe through.
 * Every request sends ``x-correlation-id`` (from the log context) and ``traceparent``.
 * A 401 invalidates a refreshable credential (bearer token) and is retried once; a static one
   (internal key) is a configuration error and is raised as is.
 """
 
+import random
 import time
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
@@ -26,6 +31,7 @@ from trellis_core.json_types import JsonValue
 from trellis_core.logs import LogKeys, get_logger
 from trellis_core.tracing import TRACEPARENT_HEADER, current_traceparent
 from trellis_sdk.auth import CredentialProvider
+from trellis_sdk.breaker import CircuitBreaker, CircuitBreakerConfig
 from trellis_sdk.errors import TransportError, error_from_response
 
 CORRELATION_HEADER: Final = "x-correlation-id"
@@ -33,6 +39,8 @@ IDEMPOTENCY_HEADER: Final = "Idempotency-Key"
 RETRY_AFTER_HEADER: Final = "Retry-After"
 IDEMPOTENT_METHODS: Final = frozenset({"GET", "HEAD", "OPTIONS", "PUT", "DELETE"})
 RETRY_STATUSES: Final = frozenset({429, 502, 503, 504})
+#: The overload signals that count towards opening the circuit.
+BREAKER_STATUSES: Final = frozenset({429, 503})
 USER_AGENT: Final = "trellis-sdk"
 
 _log = get_logger(__name__)
@@ -45,6 +53,9 @@ class HttpClientConfig(ConfigModel):
     retry: BackoffConfig = BackoffConfig(max_attempts=4)
     max_retry_after_s: float = 60.0
     """A ``Retry-After`` longer than this is not waited for; the 429 is raised instead."""
+    retry_after_jitter: float = 0.5
+    """A ``Retry-After`` of ``t`` seconds is waited as ``t`` plus up to ``t * retry_after_jitter``."""
+    breaker: CircuitBreakerConfig = CircuitBreakerConfig()
     max_connections: int = 20
 
 
@@ -56,10 +67,14 @@ class TrellisHttpClient:
         *,
         transport: httpx.BaseTransport | None = None,
         sleep: Callable[[float], None] = time.sleep,
+        uniform: Callable[[], float] = random.random,
+        breaker: CircuitBreaker | None = None,
     ) -> None:
         self._config = config
         self._credentials = credentials
-        self._backoff = Backoff.from_config(config.retry)
+        self._backoff = Backoff.from_config(config.retry, uniform)
+        self._uniform = uniform
+        self._breaker = breaker or CircuitBreaker(config.breaker)
         self._sleep = sleep
         self._client = httpx.Client(
             base_url=str(config.base_url),
@@ -95,15 +110,21 @@ class TrellisHttpClient:
         attempt = 0
         while True:
             attempt += 1
+            self._breaker.before_call()
             try:
                 response = self._client.request(
                     method, path, json=json, params=params, headers=self._headers(extra)
                 )
             except httpx.TransportError as exc:
+                self._breaker.record_failure()
                 if retryable and self._backoff.should_retry(attempt):
                     self._wait(attempt, None, f"{type(exc).__name__}")
                     continue
                 raise TransportError(f"{method} {path}: {type(exc).__name__}: {exc}") from exc
+            if response.status_code in BREAKER_STATUSES:
+                self._breaker.record_failure()
+            else:
+                self._breaker.record_success()
             if (
                 response.status_code == httpx.codes.UNAUTHORIZED
                 and self._credentials is not None
@@ -145,7 +166,9 @@ class TrellisHttpClient:
 
     def _wait(self, attempt: int, retry_after: float | None, reason: str) -> None:
         delay = (
-            retry_after if retry_after is not None else self._backoff.delay_ms(attempt - 1) / 1000
+            retry_after * (1 + self._config.retry_after_jitter * self._uniform())
+            if retry_after is not None
+            else self._backoff.delay_ms(attempt - 1) / 1000
         )
         _log.warning("http request will be retried", reason=reason, attempt=attempt, delay_s=delay)
         self._sleep(delay)

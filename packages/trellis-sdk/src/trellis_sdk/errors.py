@@ -103,6 +103,17 @@ class TransportError(TransientError):
     """No HTTP response at all: DNS, connect, TLS, timeout."""
 
 
+class CircuitOpenError(TransientError):
+    """The client's circuit breaker is open: the call failed fast and no request was sent."""
+
+    def __init__(self, retry_after_s: float) -> None:
+        self.retry_after_s = retry_after_s
+        super().__init__(
+            f"backend circuit is open after repeated overload or failures; probing again in "
+            f"{retry_after_s:.0f}s"
+        )
+
+
 _BY_STATUS: Final[dict[int, type[ClientError]]] = {
     400: BadRequestError,
     401: UnauthorizedError,
