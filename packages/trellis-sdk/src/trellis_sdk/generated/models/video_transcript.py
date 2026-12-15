@@ -106,7 +106,7 @@ class FailureCode2(StrEnum):
     UPSTREAM_ERROR = "UPSTREAM_ERROR"
 
 
-class Status4(StrEnum):
+class Status6(StrEnum):
     PENDING = "PENDING"
     READY = "READY"
     FAILED = "FAILED"
@@ -124,7 +124,7 @@ class TranslationRequestView(BaseModel):
         populate_by_name=True,
     )
     failure_code: Annotated[FailureCode3 | None, Field(alias="failureCode")] = None
-    status: Status4
+    status: Status6
     target_language: Annotated[str, Field(alias="targetLanguage")]
     transcript_id: Annotated[str, Field(alias="transcriptId")]
 
@@ -203,7 +203,7 @@ class TranscriptView(BaseModel):
     language: str
     requested_at: Annotated[AwareDatetime, Field(alias="requestedAt")]
     segments: list[Segment]
-    status: Status4
+    status: Status6
     track: Track | None = None
     translate_to: Annotated[str | None, Field(alias="translateTo")] = None
     translation: list[Segment]

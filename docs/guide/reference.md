@@ -39,6 +39,14 @@ responses are validated into the models (unknown fields ignored, so additive API
 break workers). Resources are properties named after the OpenAPI tag (`client.notification`, `client.ops`,
 `client.app_config`).
 
+Retries use full-jitter backoff (`HttpClientConfig.retry`), and a `Retry-After` is stretched by up to
+`retry_after_jitter` (default 0.5) so workers told to wait the same time do not return together. A
+circuit breaker (`HttpClientConfig.breaker`) counts consecutive 429, 503 and connection failures;
+after `failure_threshold` (default 5) calls raise `CircuitOpenError` without sending for
+`cool_down_s` (default 30), then one probe request decides whether it closes. `CircuitOpenError` is a
+`TransientError`, so a worker retries the event later with its own backoff. `enabled = false` turns
+the breaker off. The backend sheds load with 503 and `Retry-After` (TL-170); this is the other half.
+
 Workers consume **events**, not REST, for anything the backend publishes; use the client only to
 change state the backend owns.
 

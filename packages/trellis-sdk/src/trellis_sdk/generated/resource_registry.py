@@ -7,13 +7,17 @@ from functools import cached_property
 from trellis_sdk.generated.resources.admin_auth_settings import AdminAuthSettingsResource
 from trellis_sdk.generated.resources.app_config import AppConfigResource
 from trellis_sdk.generated.resources.audit_event import AuditEventResource
+from trellis_sdk.generated.resources.audit_settings import AuditSettingsResource
 from trellis_sdk.generated.resources.auth import AuthResource
 from trellis_sdk.generated.resources.course import CourseResource
+from trellis_sdk.generated.resources.learner_course import LearnerCourseResource
 from trellis_sdk.generated.resources.my_capabilities import MyCapabilitiesResource
 from trellis_sdk.generated.resources.notification import NotificationResource
 from trellis_sdk.generated.resources.ops import OpsResource
 from trellis_sdk.generated.resources.preview import PreviewResource
 from trellis_sdk.generated.resources.role_grant import RoleGrantResource
+from trellis_sdk.generated.resources.security_event import SecurityEventResource
+from trellis_sdk.generated.resources.user_admin import UserAdminResource
 from trellis_sdk.generated.resources.video_practice import VideoPracticeResource
 from trellis_sdk.generated.resources.video_study_me import VideoStudyMeResource
 from trellis_sdk.generated.resources.video_transcript import VideoTranscriptResource
@@ -38,12 +42,20 @@ class GeneratedResources:
         return AuditEventResource(self.http)
 
     @cached_property
+    def audit_settings(self) -> AuditSettingsResource:
+        return AuditSettingsResource(self.http)
+
+    @cached_property
     def auth(self) -> AuthResource:
         return AuthResource(self.http)
 
     @cached_property
     def course(self) -> CourseResource:
         return CourseResource(self.http)
+
+    @cached_property
+    def learner_course(self) -> LearnerCourseResource:
+        return LearnerCourseResource(self.http)
 
     @cached_property
     def my_capabilities(self) -> MyCapabilitiesResource:
@@ -64,6 +76,14 @@ class GeneratedResources:
     @cached_property
     def role_grant(self) -> RoleGrantResource:
         return RoleGrantResource(self.http)
+
+    @cached_property
+    def security_event(self) -> SecurityEventResource:
+        return SecurityEventResource(self.http)
+
+    @cached_property
+    def user_admin(self) -> UserAdminResource:
+        return UserAdminResource(self.http)
 
     @cached_property
     def video_practice(self) -> VideoPracticeResource:

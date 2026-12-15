@@ -55,12 +55,15 @@ class Backoff:
             raise ValueError("max_attempts must be >= 1")
 
     @classmethod
-    def from_config(cls, config: BackoffConfig) -> "Backoff":
+    def from_config(
+        cls, config: BackoffConfig, uniform: Callable[[], float] | None = None
+    ) -> "Backoff":
         return cls(
             base_delay_ms=config.base_delay_ms,
             multiplier=config.multiplier,
             max_delay_ms=config.max_delay_ms,
             max_attempts=config.max_attempts,
+            random=uniform or random.random,
         )
 
     def ceiling_ms(self, attempt: int) -> int:
