@@ -25,7 +25,7 @@ class Status(StrEnum):
     ARCHIVED = "ARCHIVED"
 
 
-class CourseSummary(BaseModel):
+class CourseListItemView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
         populate_by_name=True,
@@ -33,8 +33,19 @@ class CourseSummary(BaseModel):
     activated_at: Annotated[AwareDatetime | None, Field(alias="activatedAt")] = None
     code: str
     created_at: Annotated[AwareDatetime, Field(alias="createdAt")]
+    id: str
     name: str
     status: Status
+
+
+class CoursePage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    has_next: Annotated[bool, Field(alias="hasNext")]
+    items: list[CourseListItemView]
+    next_cursor: Annotated[str | None, Field(alias="nextCursor")] = None
 
 
 class CourseView(BaseModel):
@@ -47,17 +58,8 @@ class CourseView(BaseModel):
     code: str
     created_at: Annotated[AwareDatetime, Field(alias="createdAt")]
     description: str
+    id: str
     name: str
     status: Status
     updated_at: Annotated[AwareDatetime, Field(alias="updatedAt")]
     version: int
-
-
-class CoursePage(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    has_next: Annotated[bool, Field(alias="hasNext")]
-    items: list[CourseSummary]
-    next_cursor: Annotated[str | None, Field(alias="nextCursor")] = None

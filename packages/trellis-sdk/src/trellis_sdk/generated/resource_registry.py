@@ -9,8 +9,10 @@ from trellis_sdk.generated.resources.app_config import AppConfigResource
 from trellis_sdk.generated.resources.audit_event import AuditEventResource
 from trellis_sdk.generated.resources.auth import AuthResource
 from trellis_sdk.generated.resources.course import CourseResource
+from trellis_sdk.generated.resources.my_capabilities import MyCapabilitiesResource
 from trellis_sdk.generated.resources.notification import NotificationResource
 from trellis_sdk.generated.resources.ops import OpsResource
+from trellis_sdk.generated.resources.preview import PreviewResource
 from trellis_sdk.generated.resources.role_grant import RoleGrantResource
 from trellis_sdk.generated.resources.video_practice import VideoPracticeResource
 from trellis_sdk.generated.resources.video_study_me import VideoStudyMeResource
@@ -44,12 +46,20 @@ class GeneratedResources:
         return CourseResource(self.http)
 
     @cached_property
+    def my_capabilities(self) -> MyCapabilitiesResource:
+        return MyCapabilitiesResource(self.http)
+
+    @cached_property
     def notification(self) -> NotificationResource:
         return NotificationResource(self.http)
 
     @cached_property
     def ops(self) -> OpsResource:
         return OpsResource(self.http)
+
+    @cached_property
+    def preview(self) -> PreviewResource:
+        return PreviewResource(self.http)
 
     @cached_property
     def role_grant(self) -> RoleGrantResource:

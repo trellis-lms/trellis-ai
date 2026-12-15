@@ -48,6 +48,12 @@ class CoursePaths:
     ARCHIVE_COURSE: Final = "/api/courses/{code}/archive"
 
 
+class MyCapabilitiesPaths:
+    """Paths of the ``my-capabilities`` operations."""
+
+    GET_MY_CAPABILITIES: Final = "/api/me/capabilities"
+
+
 class NotificationPaths:
     """Paths of the ``notification`` operations."""
 
@@ -65,6 +71,14 @@ class OpsPaths:
     REPLAY: Final = "/api/ops/events/{eventType}/dlq/replay"
     READ_MODELS: Final = "/api/ops/read-models"
     REBUILD: Final = "/api/ops/read-models/{name}/rebuild"
+
+
+class PreviewPaths:
+    """Paths of the ``preview`` operations."""
+
+    START: Final = "/api/previews"
+    GET: Final = "/api/previews/{id}"
+    END: Final = "/api/previews/{id}"
 
 
 class RoleGrantPaths:
