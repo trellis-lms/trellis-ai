@@ -2,8 +2,9 @@
 
 from typing import Protocol
 
-from trellis_sdk.generated.models.video_transcript import RecordTranslationResultRequest, Status4
+from trellis_sdk.generated.models.video_transcript import RecordTranslationResultRequest
 from trellis_sdk.generated.resources.video_transcript import VideoTranscriptResource
+from trellis_video_transcript.model import Outcome
 from trellis_video_transcript.translation.model import TimedLine, TranslationResult
 
 
@@ -25,7 +26,7 @@ class SdkTranscriptLines:
 
     def lines(self, transcript_id: str) -> tuple[TimedLine, ...] | None:
         view = self._resource.get_transcript(transcript_id)
-        if view.status is not Status4.READY:
+        if view.status.value != Outcome.READY.value:
             return None
         return tuple(TimedLine(s.start_ms, s.end_ms, s.text) for s in view.segments)
 

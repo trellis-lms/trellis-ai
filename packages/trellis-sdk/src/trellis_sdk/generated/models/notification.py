@@ -32,7 +32,7 @@ class NotificationContentRequest(BaseModel):
     title: str
 
 
-class Status2(StrEnum):
+class Status4(StrEnum):
     DRAFT = "DRAFT"
     PUBLISHED = "PUBLISHED"
     ARCHIVED = "ARCHIVED"
@@ -48,7 +48,7 @@ class NotificationListItemView(BaseModel):
     created_at: Annotated[AwareDatetime, Field(alias="createdAt")]
     published_at: Annotated[AwareDatetime | None, Field(alias="publishedAt")] = None
     severity: Severity
-    status: Status2
+    status: Status4
     title: str
 
 
@@ -74,7 +74,7 @@ class NotificationView(BaseModel):
     created_at: Annotated[AwareDatetime, Field(alias="createdAt")]
     published_at: Annotated[AwareDatetime | None, Field(alias="publishedAt")] = None
     severity: Severity
-    status: Status2
+    status: Status4
     title: str
     updated_at: Annotated[AwareDatetime, Field(alias="updatedAt")]
     version: int

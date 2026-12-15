@@ -22,6 +22,8 @@ class AuditEventResource:
         aggregate_type: str | None = None,
         aggregate_id: str | None = None,
         actor_id: str | None = None,
+        action: str | None = None,
+        correlation_id: str | None = None,
         occurred_from: str | None = None,
         occurred_to: str | None = None,
     ) -> AuditEventPage:
@@ -37,9 +39,43 @@ class AuditEventResource:
             params[QueryParam.AGGREGATE_ID] = aggregate_id
         if actor_id is not None:
             params[QueryParam.ACTOR_ID] = actor_id
+        if action is not None:
+            params[QueryParam.ACTION] = action
+        if correlation_id is not None:
+            params[QueryParam.CORRELATION_ID] = correlation_id
         if occurred_from is not None:
             params[QueryParam.OCCURRED_FROM] = occurred_from
         if occurred_to is not None:
             params[QueryParam.OCCURRED_TO] = occurred_to
         response = self._http.request(HttpMethod.GET, AuditEventPaths.SEARCH, params=params)
         return AuditEventPage.model_validate_json(response.content)
+
+    def export(
+        self,
+        *,
+        aggregate_type: str | None = None,
+        aggregate_id: str | None = None,
+        actor_id: str | None = None,
+        action: str | None = None,
+        correlation_id: str | None = None,
+        occurred_from: str | None = None,
+        occurred_to: str | None = None,
+    ) -> str:
+        """``GET /api/platform/audit-events/export``."""
+        params: dict[str, str] = {}
+        if aggregate_type is not None:
+            params[QueryParam.AGGREGATE_TYPE] = aggregate_type
+        if aggregate_id is not None:
+            params[QueryParam.AGGREGATE_ID] = aggregate_id
+        if actor_id is not None:
+            params[QueryParam.ACTOR_ID] = actor_id
+        if action is not None:
+            params[QueryParam.ACTION] = action
+        if correlation_id is not None:
+            params[QueryParam.CORRELATION_ID] = correlation_id
+        if occurred_from is not None:
+            params[QueryParam.OCCURRED_FROM] = occurred_from
+        if occurred_to is not None:
+            params[QueryParam.OCCURRED_TO] = occurred_to
+        response = self._http.request(HttpMethod.GET, AuditEventPaths.EXPORT, params=params)
+        return response.text

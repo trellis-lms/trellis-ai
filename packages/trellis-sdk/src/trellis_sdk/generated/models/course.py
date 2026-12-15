@@ -19,7 +19,7 @@ class CourseDetailsRequest(BaseModel):
     name: str
 
 
-class Status(StrEnum):
+class Status2(StrEnum):
     DRAFT = "DRAFT"
     ACTIVE = "ACTIVE"
     ARCHIVED = "ARCHIVED"
@@ -35,7 +35,7 @@ class CourseListItemView(BaseModel):
     created_at: Annotated[AwareDatetime, Field(alias="createdAt")]
     id: str
     name: str
-    status: Status
+    status: Status2
 
 
 class CoursePage(BaseModel):
@@ -60,6 +60,6 @@ class CourseView(BaseModel):
     description: str
     id: str
     name: str
-    status: Status
+    status: Status2
     updated_at: Annotated[AwareDatetime, Field(alias="updatedAt")]
     version: int
