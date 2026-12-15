@@ -73,6 +73,14 @@ class OpsPaths:
     REBUILD: Final = "/api/ops/read-models/{name}/rebuild"
 
 
+class PreviewPaths:
+    """Paths of the ``preview`` operations."""
+
+    START: Final = "/api/previews"
+    GET: Final = "/api/previews/{id}"
+    END: Final = "/api/previews/{id}"
+
+
 class RoleGrantPaths:
     """Paths of the ``role-grant`` operations."""
 
