@@ -48,8 +48,8 @@ the contracts. A hand edit to either **is** a finding ("Generated file edited by
    (`packages/trellis-events/src/trellis_events/pipeline/roles.py` names the four).
 3. `standards/python.md` — the rule list. Keep it open; cite rule titles in findings.
 4. Only when the change adds a worker, a CLI command or a config field: the matching section of
-   `../../AGENTS.md` ("Workers", "Adding a CLI command", "Configuration, environment, secrets"),
-   which lists the edit points a change of that kind must touch. A missing edit point is a
+   `../../AGENTS.md` ("Workers", "Configuration, environment, secrets"; for a CLI command,
+   `../../docs/guide/reference.md` "Adding a CLI command"), which lists the edit points a change of that kind must touch. A missing edit point is a
    finding.
 
 ---
