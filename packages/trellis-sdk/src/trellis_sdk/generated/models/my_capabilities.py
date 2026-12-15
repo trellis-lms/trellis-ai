@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict
 class Relationship(StrEnum):
     OWNER = "OWNER"
     INSTRUCTOR = "INSTRUCTOR"
-    STUDENT = "STUDENT"
+    LEARNER = "LEARNER"
     NONE = "NONE"
 
 
