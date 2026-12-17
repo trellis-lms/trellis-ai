@@ -14,9 +14,10 @@ from trellis_events.inbox.memory import InMemoryInboxGuard
 from trellis_events.worker import WorkerContext, WorkerDefinition, WorkerParts
 from trellis_sdk.client import TrellisClient
 from trellis_video_transcript.translation.action import TranslateTranscript
-from trellis_video_transcript.translation.claude import ClaudeTranslator
 from trellis_video_transcript.translation.config import VideoTranslationConfig
-from trellis_video_transcript.translation.constants import WORKER_NAME
+from trellis_video_transcript.translation.constants import WORKER_NAME, LlmProvider
+from trellis_video_transcript.translation.llm import select_translator
+from trellis_video_transcript.translation.provider import Translator
 from trellis_video_transcript.translation.sink import SdkTranscriptLines, SdkTranslationSink
 
 _log = get_logger(__name__)
@@ -24,7 +25,7 @@ _log = get_logger(__name__)
 
 @plugin(
     name=WORKER_NAME,
-    description="Translates a ready transcript on the server (Claude) for browsers without an on-device translator.",
+    description="Translates a ready transcript on the server (LLM) for browsers without an on-device translator.",
     config=VideoTranslationConfig,
     status=SupportStatus.INCUBATING,
     capabilities=frozenset({"inbox", "backend-client"}),
@@ -34,12 +35,21 @@ class VideoTranslationWorker(WorkerDefinition):
         config = VideoTranslationConfig.model_validate(worker_config)
         # Fails fast with a ConfigurationError (exit 78) when the backend credentials are missing.
         client = TrellisClient.from_env()
-        api_key = get_settings().anthropic_api_key
-        translator = None if api_key is None else ClaudeTranslator(api_key, config)
+        settings = get_settings()
+        translator = select_translator(
+            config,
+            {
+                LlmProvider.GEMINI: settings.gemini_api_key,
+                LlmProvider.ANTHROPIC: settings.anthropic_api_key,
+                LlmProvider.OPENAI: settings.openai_api_key,
+            },
+        )
         if translator is None:
             # Still runs, so requests settle as NOT_CONFIGURED instead of waiting for a timeout.
             _log.warning(
-                "TRELLIS_ANTHROPIC_API_KEY is not set: translations will report NOT_CONFIGURED"
+                "no LLM API key is set for the configured providers: translations will report "
+                "NOT_CONFIGURED",
+                providers=[provider.value for provider in config.providers],
             )
 
         def close() -> None:
@@ -61,7 +71,7 @@ class VideoTranslationWorker(WorkerDefinition):
         inbox: InboxGuard[TxT],
         ctx: WorkerContext,
         config: VideoTranslationConfig,
-        translator: ClaudeTranslator | None,
+        translator: Translator | None,
         client: TrellisClient,
     ) -> TranslateTranscript[TxT]:
         return TranslateTranscript(
@@ -79,7 +89,7 @@ class VideoTranslationWorker(WorkerDefinition):
         dsn: SecretStr,
         ctx: WorkerContext,
         config: VideoTranslationConfig,
-        translator: ClaudeTranslator | None,
+        translator: Translator | None,
         client: TrellisClient,
         close_clients: Callable[[], None],
     ) -> WorkerParts:

@@ -14,3 +14,7 @@ class TranslationRefusedError(Exception):
 
 class ProviderUnavailableError(TransientError):
     """The provider is overloaded, rate limited or unreachable: the pipeline retries with backoff."""
+
+
+class ProviderQuotaError(ProviderUnavailableError):
+    """The provider's quota, balance or rate limit is exhausted: the next provider may still answer."""
