@@ -15,6 +15,14 @@ Without `--config`, `trellis worker run <name>` reads the environment:
 | `TRELLIS_CONTRACTS_DIR` | Where the event schemas are; the image sets `/app/contracts`. |
 | `TRELLIS_HEALTH_HOST` / `TRELLIS_HEALTH_PORT` | `/health/live`, `/health/ready`, `/metrics` (default `127.0.0.1:9464`). |
 
+Optional keys of the `video-transcript` and `video-translation` workers (an empty or whitespace-only
+value counts as unset; all are masked in logs):
+
+| Variable | Meaning |
+| --- | --- |
+| `TRELLIS_GEMINI_API_KEY` / `TRELLIS_ANTHROPIC_API_KEY` / `TRELLIS_OPENAI_API_KEY` | LLM keys of the translation worker (Pydantic AI). It uses the first provider in `[worker] providers` (default `gemini`, `anthropic`, `openai`) whose key is set, with `gemini_model`, `anthropic_model`, `openai_model` choosing the model. A quota or rate-limit answer (HTTP 402/429) falls over to the next provider with a key. No key at all: every request reports `NOT_CONFIGURED`. |
+| `TRELLIS_SUPADATA_API_KEY` | Hosted captions, tried first for requesters that cannot listen. Unset or empty: disabled, YouTube only. |
+
 The health server runs for every long-running worker (not for `--input` runs, and with `--config`
 only when `[health] enabled = true`). `trellis worker health <name>` exits 0 only when
 `/health/ready` is 200: the poll loop is alive (heartbeat younger than `max.poll.interval.ms`), the
