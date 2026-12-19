@@ -15,9 +15,10 @@ dependencies = [
     "youtube-transcript-api==1.2.6",
     # The library fetches through requests and has no timeout of its own; we set one on its session.
     "requests>=2.32,<3",
-    # Translation provider of the video-translation worker (server-side translation for browsers
-    # without an on-device translator).
-    "anthropic>=0.70,<1",
+    # LLM layer of the video-translation worker: one structured-output API over Gemini, Claude and
+    # OpenAI so the key that is configured picks the model. Pinned to 1.x because the provider and
+    # model class names used in translation/llm.py are not stable across majors.
+    "pydantic-ai-slim[anthropic,google,openai]>=1.0,<2",
 ]
 
 [project.optional-dependencies]

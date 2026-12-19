@@ -7,13 +7,13 @@ from trellis_video_transcript.constants import MAX_SEGMENT_TEXT_CHARS, MAX_TOTAL
 from trellis_video_transcript.translation.constants import CONTEXT_LINES, MAX_SPLIT_DEPTH
 from trellis_video_transcript.translation.errors import TranslationRefusedError
 from trellis_video_transcript.translation.model import TimedLine, TranslationFailureCode
-from trellis_video_transcript.translation.provider import LineTranslator
+from trellis_video_transcript.translation.provider import Translator
 
 _log = get_logger(__name__)
 
 
 def translate_lines(
-    translator: LineTranslator,
+    translator: Translator,
     lines: Sequence[TimedLine],
     *,
     source_language: str,
@@ -40,7 +40,7 @@ def translate_lines(
 
 
 def _translate_batch(
-    translator: LineTranslator,
+    translator: Translator,
     batch: Sequence[str],
     context: Sequence[str],
     source_language: str,

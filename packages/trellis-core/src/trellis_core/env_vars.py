@@ -16,7 +16,7 @@ from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from trellis_core.secrets import SecretRegistry
@@ -77,13 +77,32 @@ class TrellisSettings(BaseSettings):
     """Native user (decimal Long id) the service acts as (sent as ``X-User-Id``). Validated here so a
     typo fails at startup instead of as a 401 on the first request."""
 
+    gemini_api_key: SecretStr | None = None
+    """Google Gemini API key, a translation provider of the ``video-translation`` worker. Unset or
+    blank: that provider is skipped."""
     anthropic_api_key: SecretStr | None = None
-    """Anthropic API key of the translation provider (``video-translation`` worker). Unset: that
-    worker reports every request as ``NOT_CONFIGURED`` instead of translating."""
+    """Anthropic API key, a translation provider of the ``video-translation`` worker. Unset or
+    blank: that provider is skipped."""
+    openai_api_key: SecretStr | None = None
+    """OpenAI API key, a translation provider of the ``video-translation`` worker. Unset or blank:
+    that provider is skipped. With no provider key at all the worker reports every request as
+    ``NOT_CONFIGURED`` instead of translating."""
 
     supadata_api_key: SecretStr | None = None
     """API key of the hosted caption service (Supadata) the ``video-transcript`` worker tries first
-    for requesters that cannot hear the video themselves (phones, tablets). Unset: YouTube only."""
+    for requesters that cannot hear the video themselves (phones, tablets). Unset or blank: hosted
+    captions are disabled and captions come from YouTube only."""
+
+    @field_validator(
+        "gemini_api_key", "anthropic_api_key", "openai_api_key", "supadata_api_key", mode="before"
+    )
+    @classmethod
+    def _blank_key_is_unset(cls, value: object) -> object:
+        # Compose files pass `KEY: ${KEY:-}`, which sets an empty variable when nothing is configured.
+        raw = value.get_secret_value() if isinstance(value, SecretStr) else value
+        if isinstance(raw, str) and not raw.strip():
+            return None
+        return value
 
     # -- worker defaults, used by `trellis worker run <name>` when no --config file is given ------
     # (container mode; names agreed with docker/compose.yml `x-worker-env`).
@@ -107,7 +126,9 @@ def get_settings() -> TrellisSettings:
     registry.register(f"{ENV_PREFIX}API_TOKEN", settings.api_token)
     registry.register(f"{ENV_PREFIX}API_INTERNAL_KEY", settings.api_internal_key)
     registry.register(f"{ENV_PREFIX}DATABASE_URL", settings.database_url)
+    registry.register(f"{ENV_PREFIX}GEMINI_API_KEY", settings.gemini_api_key)
     registry.register(f"{ENV_PREFIX}ANTHROPIC_API_KEY", settings.anthropic_api_key)
+    registry.register(f"{ENV_PREFIX}OPENAI_API_KEY", settings.openai_api_key)
     registry.register(f"{ENV_PREFIX}SUPADATA_API_KEY", settings.supadata_api_key)
     if settings.database_url is not None:
         # The password alone also shows up (driver errors echo parts of the URL).

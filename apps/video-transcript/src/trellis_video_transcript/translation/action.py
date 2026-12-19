@@ -16,7 +16,7 @@ from trellis_video_transcript.translation.model import (
     TranslationOutcome,
     TranslationResult,
 )
-from trellis_video_transcript.translation.provider import LineTranslator
+from trellis_video_transcript.translation.provider import Translator
 from trellis_video_transcript.translation.sink import TranscriptLines, TranslationSink
 from trellis_video_transcript.translation.translate import translate_lines
 
@@ -28,7 +28,7 @@ class TranslateTranscript[TxT]:
         self,
         inbox: InboxGuard[TxT],
         transcripts: TranscriptLines,
-        translator: LineTranslator | None,
+        translator: Translator | None,
         sink: TranslationSink,
         report: PipelineReport,
         *,

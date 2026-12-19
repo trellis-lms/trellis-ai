@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from typing import Protocol
 
 
-class LineTranslator(Protocol):
+class Translator(Protocol):
     def translate(
         self,
         lines: Sequence[str],
@@ -16,7 +16,11 @@ class LineTranslator(Protocol):
         """One translation per line, in order.
 
         ``context`` holds the source lines just before ``lines``, for meaning only; they are not
-        translated. Raises ``ProviderUnavailableError`` (retry), ``TranslationRefusedError``
+        translated. Raises ``ProviderUnavailableError`` (retry; ``ProviderQuotaError`` when another provider may answer), ``TranslationRefusedError``
         (report and stop) or ``ValueError`` when the answer does not match the lines.
         """
+        ...
+
+    def close(self) -> None:
+        """Release the provider clients."""
         ...

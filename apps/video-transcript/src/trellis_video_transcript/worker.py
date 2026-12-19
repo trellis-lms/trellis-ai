@@ -67,7 +67,9 @@ class VideoTranscriptWorker(WorkerDefinition):
     def _hosted(config: VideoTranscriptConfig) -> SupadataCaptionSource | None:
         api_key = get_settings().supadata_api_key
         if api_key is None:
-            _log.info("TRELLIS_SUPADATA_API_KEY is not set: captions come from YouTube only")
+            _log.info(
+                "hosted captions disabled: TRELLIS_SUPADATA_API_KEY is not set, captions come from YouTube only"
+            )
             return None
         _log.info("hosted captions enabled for requesters that cannot listen")
         return SupadataCaptionSource(
