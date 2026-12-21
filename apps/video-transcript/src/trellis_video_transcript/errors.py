@@ -1,4 +1,6 @@
-"""How a fetch can fail, in the two ways the pipeline cares about."""
+"""How a fetch can fail: settled (refused), try the next source, or retry later."""
+
+from datetime import timedelta
 
 from trellis_core.errors import TransientError
 from trellis_video_transcript.model import FailureCode
@@ -13,7 +15,7 @@ class CaptionsRefusedError(Exception):
 
 
 class UpstreamUnavailableError(TransientError):
-    """YouTube blocked or failed us: raise so the pipeline retries with backoff.
+    """Every source blocked or failed: the router raises this so the pipeline retries with backoff.
 
     ``code`` is what the backend is told if the retries run out.
     """
@@ -23,12 +25,15 @@ class UpstreamUnavailableError(TransientError):
         self.code = code
 
 
-class HostedUnavailableError(Exception):
-    """The hosted caption service cannot answer now (quota, key, outage): use the next source.
+class SourceUnavailableError(Exception):
+    """A caption source cannot answer now (quota, key, block, outage): the router tries the next one.
 
     Not a :class:`TransientError` on purpose: the fallback is immediate, not a pipeline retry.
+    ``rest`` asks the router to leave this source alone for that long.
     """
 
-    def __init__(self, reason: str) -> None:
-        super().__init__(reason)
+    def __init__(self, code: FailureCode, reason: str, rest: timedelta | None = None) -> None:
+        super().__init__(f"{code.value}: {reason}")
+        self.code = code
         self.reason = reason
+        self.rest = rest

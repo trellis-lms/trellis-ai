@@ -21,7 +21,12 @@ value counts as unset; all are masked in logs):
 | Variable | Meaning |
 | --- | --- |
 | `TRELLIS_GEMINI_API_KEY` / `TRELLIS_ANTHROPIC_API_KEY` / `TRELLIS_OPENAI_API_KEY` | LLM keys of the translation worker (Pydantic AI). It uses the first provider in `[worker] providers` (default `gemini`, `anthropic`, `openai`) whose key is set, with `gemini_model`, `anthropic_model`, `openai_model` choosing the model. A quota or rate-limit answer (HTTP 402/429) falls over to the next provider with a key. No key at all: every request reports `NOT_CONFIGURED`. |
-| `TRELLIS_SUPADATA_API_KEY` | Hosted captions, tried first for requesters that cannot listen. Unset or empty: disabled, YouTube only. |
+| `TRELLIS_SUPADATA_API_KEY` | Supadata hosted captions, used only for requesters that cannot listen (phones, tablets). Unset or empty: that source is skipped. |
+| `TRELLIS_APIFY_TOKEN` | Apify token of the Dami Studio caption source. It costs money on every call and there is no daily cap yet, so do not list `dami` in `sources` in a deployment. Unset or empty: that source is skipped. |
+
+The video-transcript worker tries its caption sources in the order of `[worker] sources` (default
+`["supadata", "youtube"]`; also `"dami"`). A source without its key is skipped and logged at startup;
+the worker refuses to start when none of the listed sources can be built.
 
 The health server runs for every long-running worker (not for `--input` runs, and with `--config`
 only when `[health] enabled = true`). `trellis worker health <name>` exits 0 only when

@@ -22,6 +22,15 @@ type = "kafka"
 bootstrap_servers = "${TRELLIS_KAFKA_BOOTSTRAP_SERVERS}"
 
 [worker]
+# Caption sources in the order they are asked; one without its key is skipped at startup.
+# supadata is asked only for requesters that cannot hear the video (phones, tablets).
+sources = ["supadata", "youtube"]
+# WARNING: "dami" costs money on every call (about $0.001 a transcript on Apify's free plan) and
+# there is no daily cap yet. Do not enable it in a deployment before the cap exists. Needs
+# TRELLIS_APIFY_TOKEN. Example for a local dry run:
+# sources = ["dami", "youtube"]
+# dami_timeout_s = 120.0
+# dami_max_charge_usd = 0.002
 # proxy_url = "${TRELLIS_YOUTUBE_PROXY_URL}"   # optional residential proxy; a secret
 request_timeout_s = 15.0
 max_segments = 5000

@@ -16,7 +16,7 @@ from trellis_video_transcript.model import (
 )
 from trellis_video_transcript.oembed import VideoInfoSource
 from trellis_video_transcript.sink import ResultSink
-from trellis_video_transcript.youtube import CaptionSource
+from trellis_video_transcript.sources.base import CaptionSource
 
 _log = get_logger(__name__)
 
