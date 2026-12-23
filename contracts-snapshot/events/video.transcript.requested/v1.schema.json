@@ -14,8 +14,13 @@
     "preferHostedCaptions": {
       "type": "boolean",
       "default": false,
-      "description": "The requester cannot hear the video itself (a phone or tablet browser), so the worker tries the hosted caption service before YouTube. Absent means false."
+      "description": "The requester cannot hear the video itself (a phone or tablet browser). The admin's order of caption sources applies to every device; only a worker run from its local file still uses this hint, to try a hosted caption service first. Absent means false."
     },
-    "requestedAt": { "type": "string", "format": "date-time" }
+    "requestedAt": { "type": "string", "format": "date-time" },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Which request of this transcript. The worker sends it back with its result, which is refused when a newer request exists. Absent on events written before the field."
+    }
   }
 }

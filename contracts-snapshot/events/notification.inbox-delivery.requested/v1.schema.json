@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trellis.dev/contracts/events/notification.inbox-delivery.requested/v1.schema.json",
+  "title": "NotificationInboxDeliveryRequestedV1",
+  "description": "Payload of notification.inbox-delivery.requested v1: a module asks the Notification module to put one item in each recipient's inbox. The producer appends it in the transaction of the change it reports. A recipient gets one item per kind and dedupeKey, however often it is sent. A HAND_IN item stays in the inbox after the paper is graded; the grading producer will later ask for it to be marked read.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kind", "recipientIds", "subject", "targetType", "targetId", "dedupeKey", "occurredAt"],
+  "properties": {
+    "kind": {
+      "type": "string",
+      "enum": ["STUDENT_JOINED", "ROUND_OPENED", "REMINDER", "RESULT_RELEASED", "HAND_IN"]
+    },
+    "recipientIds": {
+      "type": "array",
+      "description": "users ids as decimal strings. Split a larger group into several events.",
+      "minItems": 1,
+      "maxItems": 500,
+      "items": { "type": "string", "pattern": "^[1-9][0-9]{0,18}$" }
+    },
+    "subject": {
+      "type": "string",
+      "description": "Who or what the item names, as it was at occurredAt: a student, a round.",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "context": {
+      "type": ["string", "null"],
+      "description": "Where it happened: the class or the exam.",
+      "maxLength": 200
+    },
+    "note": {
+      "type": ["string", "null"],
+      "description": "The teacher's own text on a REMINDER.",
+      "maxLength": 500
+    },
+    "targetType": {
+      "type": "string",
+      "enum": ["CLASS", "EXAM_ROUND", "VIDEO_ASSIGNMENT", "EXAM_ATTEMPT"]
+    },
+    "targetId": { "type": "string", "pattern": "^[1-9][0-9]{0,18}$" },
+    "dedupeKey": {
+      "type": "string",
+      "description": "Identifies the fact: STUDENT_JOINED the invite id, ROUND_OPENED the round or assignment id, REMINDER the reminder id, RESULT_RELEASED and HAND_IN the attempt id. Ids of different sources must not collide within one kind.",
+      "minLength": 1,
+      "maxLength": 100
+    },
+    "occurredAt": { "type": "string", "format": "date-time" }
+  }
+}

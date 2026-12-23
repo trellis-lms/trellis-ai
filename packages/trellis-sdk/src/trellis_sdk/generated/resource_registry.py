@@ -9,16 +9,25 @@ from trellis_sdk.generated.resources.app_config import AppConfigResource
 from trellis_sdk.generated.resources.audit_event import AuditEventResource
 from trellis_sdk.generated.resources.audit_settings import AuditSettingsResource
 from trellis_sdk.generated.resources.auth import AuthResource
+from trellis_sdk.generated.resources.caption_source import CaptionSourceResource
 from trellis_sdk.generated.resources.course import CourseResource
+from trellis_sdk.generated.resources.inbox import InboxResource
 from trellis_sdk.generated.resources.learner_course import LearnerCourseResource
+from trellis_sdk.generated.resources.maintenance import MaintenanceResource
 from trellis_sdk.generated.resources.my_capabilities import MyCapabilitiesResource
 from trellis_sdk.generated.resources.notification import NotificationResource
 from trellis_sdk.generated.resources.ops import OpsResource
+from trellis_sdk.generated.resources.permission import PermissionResource
 from trellis_sdk.generated.resources.preview import PreviewResource
+from trellis_sdk.generated.resources.question import QuestionResource
+from trellis_sdk.generated.resources.question_bank import QuestionBankResource
+from trellis_sdk.generated.resources.question_set import QuestionSetResource
 from trellis_sdk.generated.resources.role_grant import RoleGrantResource
 from trellis_sdk.generated.resources.security_event import SecurityEventResource
 from trellis_sdk.generated.resources.user_admin import UserAdminResource
+from trellis_sdk.generated.resources.video_library import VideoLibraryResource
 from trellis_sdk.generated.resources.video_practice import VideoPracticeResource
+from trellis_sdk.generated.resources.video_practice_history import VideoPracticeHistoryResource
 from trellis_sdk.generated.resources.video_study_me import VideoStudyMeResource
 from trellis_sdk.generated.resources.video_transcript import VideoTranscriptResource
 from trellis_sdk.http import TrellisHttpClient
@@ -50,12 +59,24 @@ class GeneratedResources:
         return AuthResource(self.http)
 
     @cached_property
+    def caption_source(self) -> CaptionSourceResource:
+        return CaptionSourceResource(self.http)
+
+    @cached_property
     def course(self) -> CourseResource:
         return CourseResource(self.http)
 
     @cached_property
+    def inbox(self) -> InboxResource:
+        return InboxResource(self.http)
+
+    @cached_property
     def learner_course(self) -> LearnerCourseResource:
         return LearnerCourseResource(self.http)
+
+    @cached_property
+    def maintenance(self) -> MaintenanceResource:
+        return MaintenanceResource(self.http)
 
     @cached_property
     def my_capabilities(self) -> MyCapabilitiesResource:
@@ -70,8 +91,24 @@ class GeneratedResources:
         return OpsResource(self.http)
 
     @cached_property
+    def permission(self) -> PermissionResource:
+        return PermissionResource(self.http)
+
+    @cached_property
     def preview(self) -> PreviewResource:
         return PreviewResource(self.http)
+
+    @cached_property
+    def question(self) -> QuestionResource:
+        return QuestionResource(self.http)
+
+    @cached_property
+    def question_bank(self) -> QuestionBankResource:
+        return QuestionBankResource(self.http)
+
+    @cached_property
+    def question_set(self) -> QuestionSetResource:
+        return QuestionSetResource(self.http)
 
     @cached_property
     def role_grant(self) -> RoleGrantResource:
@@ -86,8 +123,16 @@ class GeneratedResources:
         return UserAdminResource(self.http)
 
     @cached_property
+    def video_library(self) -> VideoLibraryResource:
+        return VideoLibraryResource(self.http)
+
+    @cached_property
     def video_practice(self) -> VideoPracticeResource:
         return VideoPracticeResource(self.http)
+
+    @cached_property
+    def video_practice_history(self) -> VideoPracticeHistoryResource:
+        return VideoPracticeHistoryResource(self.http)
 
     @cached_property
     def video_study_me(self) -> VideoStudyMeResource:

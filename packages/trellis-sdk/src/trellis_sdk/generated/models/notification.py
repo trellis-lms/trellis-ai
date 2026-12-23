@@ -62,6 +62,16 @@ class NotificationPage(BaseModel):
     next_cursor: Annotated[str | None, Field(alias="nextCursor")] = None
 
 
+class NotificationStatsResponse(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    first_published_at: Annotated[AwareDatetime | None, Field(alias="firstPublishedAt")] = None
+    last_published_at: Annotated[AwareDatetime | None, Field(alias="lastPublishedAt")] = None
+    publish_count: Annotated[int, Field(alias="publishCount")]
+
+
 class NotificationView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",

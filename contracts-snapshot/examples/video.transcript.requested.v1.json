@@ -14,6 +14,7 @@
     "language": "en",
     "translateTo": "vi",
     "preferHostedCaptions": true,
-    "requestedAt": "2026-12-09T10:00:00Z"
+    "requestedAt": "2026-12-09T10:00:00Z",
+    "attempt": 1
   }
 }

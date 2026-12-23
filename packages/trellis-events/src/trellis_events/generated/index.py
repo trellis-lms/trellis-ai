@@ -8,6 +8,7 @@ from pydantic import BaseModel
 
 from trellis_events.generated import (
     identity_session_replaced_v1,
+    notification_inbox_delivery_requested_v1,
     notification_published_v1,
     video_transcript_requested_v1,
     video_transcript_translation_requested_v1,
@@ -18,6 +19,10 @@ PAYLOAD_MODELS: Final[dict[tuple[str, int], type[BaseModel]]] = {
         identity_session_replaced_v1.EVENT_TYPE,
         identity_session_replaced_v1.EVENT_VERSION,
     ): identity_session_replaced_v1.IdentitySessionReplacedV1,
+    (
+        notification_inbox_delivery_requested_v1.EVENT_TYPE,
+        notification_inbox_delivery_requested_v1.EVENT_VERSION,
+    ): notification_inbox_delivery_requested_v1.NotificationInboxDeliveryRequestedV1,
     (
         notification_published_v1.EVENT_TYPE,
         notification_published_v1.EVENT_VERSION,
