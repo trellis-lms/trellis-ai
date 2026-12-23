@@ -1,13 +1,12 @@
-"""Captions from a hosted caption service (Supadata), for requesters that cannot hear the video.
+"""Captions from the hosted caption service Supadata.
 
 YouTube blocks many datacenter addresses, and a phone or tablet browser has no listening mode to
-fall back on, so their requests try this service first. Its free plan is about 100 requests a
-month: a used-up quota (or any other trouble on its side) raises :class:`HostedUnavailableError`
-and the caller moves on to YouTube. API: https://docs.supadata.ai/get-transcript
+fall back on. The free plan is about 100 requests a month: a used-up quota (or any other trouble
+on its side) raises :class:`SourceUnavailableError` and the router moves on to the next source.
+API: https://docs.supadata.ai/get-transcript
 """
 
 import time
-from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from http import HTTPStatus
@@ -26,9 +25,9 @@ from trellis_video_transcript.constants import (
     SUPADATA_TRANSCRIPT_URL,
     WATCH_URL_TEMPLATE,
 )
-from trellis_video_transcript.errors import CaptionsRefusedError, HostedUnavailableError
+from trellis_video_transcript.errors import CaptionsRefusedError, SourceUnavailableError
 from trellis_video_transcript.model import Captions, FailureCode, TrackKind, TranscriptRequest
-from trellis_video_transcript.youtube import base_language, bound_segments
+from trellis_video_transcript.sources.segments import TimedText, base_language, bound_segments
 
 _log = get_logger(__name__)
 
@@ -79,13 +78,8 @@ class _JobState(BaseModel):
     lang: str | None = None
 
 
-@dataclass(frozen=True)
-class _Snippet:
-    """A line in the seconds-based shape :func:`bound_segments` reads."""
-
-    text: str
-    start: float
-    duration: float
+def _unavailable(reason: str, rest: timedelta | None = None) -> SourceUnavailableError:
+    return SourceUnavailableError(FailureCode.UPSTREAM_ERROR, reason, rest)
 
 
 def _next_month_start(now: datetime) -> datetime:
@@ -106,19 +100,12 @@ class SupadataCaptionSource:
         )
         self._job_timeout_s = job_timeout_s
         self._max_segments = max_segments
-        self._exhausted_until: datetime | None = None
 
     def close(self) -> None:
         self._client.close()
 
-    @property
-    def is_available(self) -> bool:
-        """False while the monthly quota is known to be used up; no request is spent to learn it."""
-        until = self._exhausted_until
-        return until is None or datetime.now(UTC) >= until
-
     def fetch(self, request: TranscriptRequest) -> Captions:
-        """Raises :class:`CaptionsRefusedError` (settled) or :class:`HostedUnavailableError` (next source)."""
+        """Raises :class:`CaptionsRefusedError` (settled) or :class:`SourceUnavailableError` (next source)."""
         params = {
             "url": WATCH_URL_TEMPLATE.format(video_id=request.video_id),
             "lang": base_language(request.language),
@@ -128,9 +115,9 @@ class SupadataCaptionSource:
             response = self._client.get(SUPADATA_TRANSCRIPT_URL, params=params)
             transcript = self._transcript(response)
         except httpx.HTTPError as exc:
-            raise HostedUnavailableError(type(exc).__name__) from exc
+            raise _unavailable(type(exc).__name__) from exc
         except ValidationError as exc:
-            raise HostedUnavailableError("unexpected response shape") from exc
+            raise _unavailable("unexpected response shape") from exc
         return self._captions(request, transcript)
 
     def _transcript(self, response: httpx.Response) -> _Transcript:
@@ -142,15 +129,17 @@ class SupadataCaptionSource:
         refusal = _REFUSALS.get(status)
         if refusal is not None:
             raise CaptionsRefusedError(refusal)
+        rest: timedelta | None = None
         if status == HTTPStatus.TOO_MANY_REQUESTS:
-            self._exhausted_until = datetime.now(UTC) + _LIMIT_COOLDOWN
-            _log.warning("hosted caption limit reached", until=self._exhausted_until.isoformat())
+            rest = _LIMIT_COOLDOWN
+            _log.warning("hosted caption limit reached", rest_s=int(rest.total_seconds()))
         elif status == HTTPStatus.PAYMENT_REQUIRED:
             # Plan or payment trouble lasts until the plan changes. The real reset follows the
             # subscription date, not the calendar month; the next UTC month is a close guess.
-            self._exhausted_until = _next_month_start(datetime.now(UTC))
-            _log.warning("hosted caption plan refused", until=self._exhausted_until.isoformat())
-        raise HostedUnavailableError(f"HTTP {status}")
+            now = datetime.now(UTC)
+            rest = _next_month_start(now) - now
+            _log.warning("hosted caption plan refused", rest_s=int(rest.total_seconds()))
+        raise _unavailable(f"HTTP {status}", rest)
 
     def _await_job(self, job_id: str) -> _Transcript:
         deadline = time.monotonic() + self._job_timeout_s
@@ -159,20 +148,20 @@ class SupadataCaptionSource:
             time.sleep(SUPADATA_POLL_INTERVAL_S)
             response = self._client.get(url)
             if response.status_code != HTTPStatus.OK:
-                raise HostedUnavailableError(f"job HTTP {response.status_code}")
+                raise _unavailable(f"job HTTP {response.status_code}")
             state = _JobState.model_validate_json(response.content)
             if state.status is _JobStatus.COMPLETED and state.content is not None and state.lang:
                 return _Transcript(content=state.content, lang=state.lang)
             if state.status is _JobStatus.FAILED:
-                raise HostedUnavailableError("job failed")
-        raise HostedUnavailableError("job timed out")
+                raise _unavailable("job failed")
+        raise _unavailable("job timed out")
 
     def _captions(self, request: TranscriptRequest, transcript: _Transcript) -> Captions:
         # The service answers in another language when the wanted one has no captions.
         if base_language(transcript.lang) != base_language(request.language):
             raise CaptionsRefusedError(FailureCode.LANGUAGE_UNAVAILABLE)
         snippets = [
-            _Snippet(line.text, line.offset / MS_PER_SECOND, line.duration / MS_PER_SECOND)
+            TimedText(line.text, line.offset / MS_PER_SECOND, line.duration / MS_PER_SECOND)
             for line in transcript.content
         ]
         segments = bound_segments(snippets, self._max_segments)

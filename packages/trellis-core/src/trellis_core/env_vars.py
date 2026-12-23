@@ -90,11 +90,20 @@ class TrellisSettings(BaseSettings):
 
     supadata_api_key: SecretStr | None = None
     """API key of the hosted caption service (Supadata) the ``video-transcript`` worker tries first
-    for requesters that cannot hear the video themselves (phones, tablets). Unset or blank: hosted
-    captions are disabled and captions come from YouTube only."""
+    for requesters that cannot hear the video themselves (phones, tablets). Unset or blank: that
+    source is skipped."""
+    apify_token: SecretStr | None = None
+    """Apify API token, used by the ``video-transcript`` worker's Dami Studio caption source. It
+    spends money on every call, so the source is built only when this is set and ``dami`` is listed
+    in the worker's ``sources``. Unset or blank: that source is skipped."""
 
     @field_validator(
-        "gemini_api_key", "anthropic_api_key", "openai_api_key", "supadata_api_key", mode="before"
+        "gemini_api_key",
+        "anthropic_api_key",
+        "openai_api_key",
+        "supadata_api_key",
+        "apify_token",
+        mode="before",
     )
     @classmethod
     def _blank_key_is_unset(cls, value: object) -> object:
@@ -130,6 +139,7 @@ def get_settings() -> TrellisSettings:
     registry.register(f"{ENV_PREFIX}ANTHROPIC_API_KEY", settings.anthropic_api_key)
     registry.register(f"{ENV_PREFIX}OPENAI_API_KEY", settings.openai_api_key)
     registry.register(f"{ENV_PREFIX}SUPADATA_API_KEY", settings.supadata_api_key)
+    registry.register(f"{ENV_PREFIX}APIFY_TOKEN", settings.apify_token)
     if settings.database_url is not None:
         # The password alone also shows up (driver errors echo parts of the URL).
         password = urlsplit(settings.database_url.get_secret_value()).password

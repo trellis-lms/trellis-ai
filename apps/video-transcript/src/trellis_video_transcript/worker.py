@@ -16,11 +16,10 @@ from trellis_sdk.client import TrellisClient
 from trellis_video_transcript.action import RecordTranscript
 from trellis_video_transcript.config import VideoTranscriptConfig
 from trellis_video_transcript.constants import WORKER_NAME
-from trellis_video_transcript.hosted import SupadataCaptionSource
 from trellis_video_transcript.oembed import OEmbedVideoInfo
-from trellis_video_transcript.routing import PreferredCaptionSource
 from trellis_video_transcript.sink import SdkResultSink
-from trellis_video_transcript.youtube import YoutubeCaptionSource, build_api
+from trellis_video_transcript.sources.registry import build_router
+from trellis_video_transcript.sources.router import CaptionSourceRouter
 
 _log = get_logger(__name__)
 
@@ -38,17 +37,10 @@ class VideoTranscriptWorker(WorkerDefinition):
         # Fails fast with a ConfigurationError (exit 78) when the backend credentials are missing.
         client = TrellisClient.from_env()
         video_info = OEmbedVideoInfo(config.request_timeout_s, config.proxy_url)
-        hosted = self._hosted(config)
-        captions = PreferredCaptionSource(
-            hosted,
-            YoutubeCaptionSource(
-                build_api(config.proxy_url, config.request_timeout_s), config.max_segments
-            ),
-        )
+        captions = build_router(config, get_settings())
 
         def close() -> None:
-            if hosted is not None:
-                hosted.close()
+            captions.close()
             video_info.close()
             client.close()
 
@@ -64,24 +56,11 @@ class VideoTranscriptWorker(WorkerDefinition):
         )
 
     @staticmethod
-    def _hosted(config: VideoTranscriptConfig) -> SupadataCaptionSource | None:
-        api_key = get_settings().supadata_api_key
-        if api_key is None:
-            _log.info(
-                "hosted captions disabled: TRELLIS_SUPADATA_API_KEY is not set, captions come from YouTube only"
-            )
-            return None
-        _log.info("hosted captions enabled for requesters that cannot listen")
-        return SupadataCaptionSource(
-            api_key, config.request_timeout_s, config.supadata_job_timeout_s, config.max_segments
-        )
-
-    @staticmethod
     def _action[TxT](
         inbox: InboxGuard[TxT],
         ctx: WorkerContext,
         config: VideoTranscriptConfig,
-        captions: PreferredCaptionSource,
+        captions: CaptionSourceRouter,
         video_info: OEmbedVideoInfo,
         client: TrellisClient,
     ) -> RecordTranscript[TxT]:
@@ -99,7 +78,7 @@ class VideoTranscriptWorker(WorkerDefinition):
         dsn: SecretStr,
         ctx: WorkerContext,
         config: VideoTranscriptConfig,
-        captions: PreferredCaptionSource,
+        captions: CaptionSourceRouter,
         video_info: OEmbedVideoInfo,
         client: TrellisClient,
         close_clients: Callable[[], None],

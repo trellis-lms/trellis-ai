@@ -2,13 +2,13 @@
 
 The library is synchronous and scrapes YouTube's player API; the pipeline runs actions on worker
 threads, so a blocking call here never stalls an event loop. What the library raises is mapped to
-the two outcomes the worker cares about (see :func:`classify`); the table is measured in
+the outcomes the router cares about (see :func:`classify`); the table is measured in
 ``docs/evidence/TL-7-transcript-spike.md``.
 """
 
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
-from typing import Final, Protocol
+from datetime import timedelta
+from typing import Final
 
 import requests
 from pydantic import SecretStr
@@ -35,12 +35,8 @@ from youtube_transcript_api.proxies import GenericProxyConfig
 from trellis_core.logs import get_logger
 from trellis_video_transcript.constants import (
     LOGIN_REASON_MARKERS,
-    MAX_SEGMENT_TEXT_CHARS,
-    MAX_TIMELINE_MS,
-    MAX_TOTAL_TEXT_CHARS,
-    MS_PER_SECOND,
 )
-from trellis_video_transcript.errors import CaptionsRefusedError, UpstreamUnavailableError
+from trellis_video_transcript.errors import CaptionsRefusedError, SourceUnavailableError
 from trellis_video_transcript.model import (
     Captions,
     FailureCode,
@@ -48,32 +44,17 @@ from trellis_video_transcript.model import (
     TrackKind,
     TranscriptRequest,
 )
+from trellis_video_transcript.sources.segments import base_language, bound_segments
 
 _log = get_logger(__name__)
 
+# YouTube blocks are measured in minutes (docs/evidence/TL-7-transcript-spike.md), so one probe per
+# window is enough; the router still asks YouTube when it is the only source left.
+BLOCKED_REST: Final = timedelta(minutes=5)
 _BLOCKED: Final = (IpBlocked, RequestBlocked, PoTokenRequired)
 _GONE: Final = (VideoUnavailable, InvalidVideoId)
 _NO_CAPTIONS: Final = (TranscriptsDisabled, NoTranscriptFound)
 _TRANSLATION_REFUSED: Final = (NotTranslatable, TranslationLanguageNotAvailable)
-
-
-class CaptionSnippet(Protocol):
-    """One caption line, timed in seconds; what both caption sources hand to :func:`bound_segments`."""
-
-    @property
-    def text(self) -> str: ...
-
-    @property
-    def start(self) -> float: ...
-
-    @property
-    def duration(self) -> float: ...
-
-
-class CaptionSource(Protocol):
-    def fetch(self, request: TranscriptRequest) -> Captions:
-        """Raises :class:`CaptionsRefusedError` (permanent) or :class:`UpstreamUnavailableError` (retry)."""
-        ...
 
 
 class _TimeoutAdapter(HTTPAdapter):
@@ -115,9 +96,9 @@ def build_api(proxy_url: SecretStr | None, timeout_s: float) -> YouTubeTranscrip
     return YouTubeTranscriptApi(proxy_config=proxy, http_client=session)
 
 
-def classify(error: Exception) -> CaptionsRefusedError | UpstreamUnavailableError | None:
+def classify(error: Exception) -> CaptionsRefusedError | SourceUnavailableError | None:
     """Maps a library or transport error; ``None`` means it is not a YouTube/transport error."""
-    result: CaptionsRefusedError | UpstreamUnavailableError | None = None
+    result: CaptionsRefusedError | SourceUnavailableError | None = None
     if isinstance(error, AgeRestricted):
         result = CaptionsRefusedError(FailureCode.LOGIN_REQUIRED)
     elif isinstance(error, VideoUnplayable):
@@ -131,14 +112,12 @@ def classify(error: Exception) -> CaptionsRefusedError | UpstreamUnavailableErro
     elif isinstance(error, _NO_CAPTIONS):
         result = CaptionsRefusedError(FailureCode.NO_CAPTIONS)
     elif isinstance(error, _BLOCKED):
-        result = UpstreamUnavailableError(FailureCode.UPSTREAM_BLOCKED, type(error).__name__)
+        result = SourceUnavailableError(
+            FailureCode.UPSTREAM_BLOCKED, type(error).__name__, BLOCKED_REST
+        )
     elif isinstance(error, CouldNotRetrieveTranscript | requests.RequestException):
-        result = UpstreamUnavailableError(FailureCode.UPSTREAM_ERROR, type(error).__name__)
+        result = SourceUnavailableError(FailureCode.UPSTREAM_ERROR, type(error).__name__)
     return result
-
-
-def base_language(code: str) -> str:
-    return code.lower().split("-")[0]
 
 
 def select_track(tracks: Iterable[Transcript], language: str) -> Transcript:
@@ -162,6 +141,9 @@ class YoutubeCaptionSource:
     def __init__(self, api: YouTubeTranscriptApi, max_segments: int) -> None:
         self._api = api
         self._max_segments = max_segments
+
+    def close(self) -> None:
+        """Nothing to release: the library's session lives with the process."""
 
     def fetch(self, request: TranscriptRequest) -> Captions:
         try:
@@ -209,42 +191,3 @@ class YoutubeCaptionSource:
         if not segments.kept:
             raise CaptionsRefusedError(FailureCode.NO_CAPTIONS)
         return segments.kept
-
-
-@dataclass(frozen=True)
-class BoundedSegments:
-    kept: tuple[Segment, ...]
-    cut: bool
-    """True when segments or text were dropped or shortened to fit the limits."""
-
-
-def bound_segments(snippets: Iterable[CaptionSnippet], max_segments: int) -> BoundedSegments:
-    """Segments that always pass the backend validator: ordered, 0 <= start < end <= 24 h, text of
-    1 to 1000 characters, at most ``max_segments`` and 1,000,000 characters in total."""
-    items: list[Segment] = []
-    cut = False
-    for snippet in snippets:
-        text = " ".join(snippet.text.split())
-        if len(text) > MAX_SEGMENT_TEXT_CHARS:
-            text = text[:MAX_SEGMENT_TEXT_CHARS].rstrip()
-            cut = True
-        start_ms = max(0, round(snippet.start * MS_PER_SECOND))
-        if not text or start_ms >= MAX_TIMELINE_MS:
-            cut = cut or bool(text)
-            continue
-        end_ms = min(
-            MAX_TIMELINE_MS,
-            max(start_ms + 1, round((snippet.start + snippet.duration) * MS_PER_SECOND)),
-        )
-        items.append(Segment(start_ms, end_ms, text))
-    # Overlapping automatic captions are not always delivered in start order.
-    items.sort(key=lambda item: item.start_ms)
-    kept: list[Segment] = []
-    total = 0
-    for item in items:
-        if len(kept) >= max_segments or total + len(item.text) > MAX_TOTAL_TEXT_CHARS:
-            cut = True
-            break
-        kept.append(item)
-        total += len(item.text)
-    return BoundedSegments(tuple(kept), cut)
