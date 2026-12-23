@@ -58,9 +58,12 @@ _DIAGNOSTIC_REFUSALS: Final[dict[str, FailureCode]] = {
 _RATE_LIMIT_REST: Final = timedelta(minutes=1)
 # A rejected token or a used-up prepaid credit does not heal on its own; probe once an hour.
 _ACCOUNT_REST: Final = timedelta(hours=1)
-_ACCOUNT_STATUSES: Final = frozenset(
-    {HTTPStatus.UNAUTHORIZED, HTTPStatus.PAYMENT_REQUIRED, HTTPStatus.FORBIDDEN}
-)
+_REJECTED_KEY_STATUSES: Final = frozenset({HTTPStatus.UNAUTHORIZED, HTTPStatus.FORBIDDEN})
+_DIAGNOSTIC_CODES: Final[dict[str, FailureCode]] = {
+    _ErrorCode.RATE_LIMITED: FailureCode.RATE_LIMITED,
+    _ErrorCode.TIMEOUT: FailureCode.TIMEOUT,
+    _ErrorCode.TIME_BUDGET: FailureCode.TIMEOUT,
+}
 _OK_STATUSES: Final = frozenset({HTTPStatus.OK, HTTPStatus.CREATED})
 
 
@@ -91,8 +94,14 @@ class _Transcript:
     segments: list[_Line]
 
 
-def _unavailable(reason: str, rest: timedelta | None = None) -> SourceUnavailableError:
-    return SourceUnavailableError(FailureCode.UPSTREAM_ERROR, reason, rest)
+def _unavailable(
+    reason: str,
+    rest: timedelta | None = None,
+    code: FailureCode = FailureCode.UPSTREAM_ERROR,
+    *,
+    key_rejected: bool = False,
+) -> SourceUnavailableError:
+    return SourceUnavailableError(code, reason, rest, key_rejected=key_rejected)
 
 
 class DamiCaptionSource:
@@ -122,6 +131,8 @@ class DamiCaptionSource:
         params = {"timeout": self._timeout_s, "maxTotalChargeUsd": self._max_charge_usd}
         try:
             response = self._client.post(DAMI_RUN_URL, params=params, json=body)
+        except httpx.TimeoutException as exc:
+            raise _unavailable(type(exc).__name__, code=FailureCode.TIMEOUT) from exc
         except httpx.HTTPError as exc:
             # str(exc) can quote the request URL; only the class name is safe to report.
             raise _unavailable(type(exc).__name__) from exc
@@ -133,13 +144,18 @@ class DamiCaptionSource:
     def _rows(response: httpx.Response) -> list[_Row]:
         status = response.status_code
         if status not in _OK_STATUSES:
-            rest: timedelta | None = None
+            reason = f"HTTP {int(status)}"
+            if status in _REJECTED_KEY_STATUSES:
+                _log.warning("dami caption key refused", http_status=int(status))
+                raise _unavailable(reason, key_rejected=True)
             if status == HTTPStatus.TOO_MANY_REQUESTS:
-                rest = _RATE_LIMIT_REST
-            elif status in _ACCOUNT_STATUSES:
-                rest = _ACCOUNT_REST
+                raise _unavailable(reason, _RATE_LIMIT_REST, FailureCode.RATE_LIMITED)
+            if status == HTTPStatus.REQUEST_TIMEOUT:
+                raise _unavailable(reason, code=FailureCode.TIMEOUT)
+            if status == HTTPStatus.PAYMENT_REQUIRED:
                 _log.warning("dami caption account refused", http_status=int(status))
-            raise _unavailable(f"HTTP {int(status)}", rest)
+                raise _unavailable(reason, _ACCOUNT_REST)
+            raise _unavailable(reason)
         try:
             return _ROWS.validate_json(response.content)
         except ValidationError as exc:
@@ -159,7 +175,7 @@ class DamiCaptionSource:
                 raise _unavailable("unexpected response shape")
             # A partial transcript would teach the learner from a hole, so it is never imported.
             if len(row.segments) != row.segment_count:
-                raise _unavailable("incomplete transcript")
+                raise _unavailable("incomplete transcript", code=FailureCode.INCOMPLETE)
             return _Transcript(
                 language=row.language,
                 is_auto_generated=row.is_auto_generated,
@@ -171,13 +187,16 @@ class DamiCaptionSource:
                 if refusal is not None:
                     raise CaptionsRefusedError(refusal)
                 known = row.error_code in _ErrorCode
-                raise _unavailable(f"diagnostic {row.error_code}" if known else "diagnostic row")
+                raise _unavailable(
+                    f"diagnostic {row.error_code}" if known else "diagnostic row",
+                    code=_DIAGNOSTIC_CODES.get(row.error_code or "", FailureCode.UPSTREAM_ERROR),
+                )
         raise _unavailable("no transcript record")
 
     def _captions(self, request: TranscriptRequest, transcript: _Transcript) -> Captions:
         # ``languages`` is a preference, not a filter: another language can come back.
         if base_language(transcript.language) != base_language(request.language):
-            raise CaptionsRefusedError(FailureCode.LANGUAGE_UNAVAILABLE)
+            raise CaptionsRefusedError(FailureCode.LANGUAGE_UNAVAILABLE, (transcript.language,))
         snippets = [TimedText(line.text, line.start, line.duration) for line in transcript.segments]
         segments = bound_segments(snippets, self._max_segments)
         if not segments.kept:

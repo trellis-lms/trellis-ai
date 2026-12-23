@@ -78,8 +78,14 @@ class _JobState(BaseModel):
     lang: str | None = None
 
 
-def _unavailable(reason: str, rest: timedelta | None = None) -> SourceUnavailableError:
-    return SourceUnavailableError(FailureCode.UPSTREAM_ERROR, reason, rest)
+def _unavailable(
+    reason: str,
+    rest: timedelta | None = None,
+    code: FailureCode = FailureCode.UPSTREAM_ERROR,
+    *,
+    key_rejected: bool = False,
+) -> SourceUnavailableError:
+    return SourceUnavailableError(code, reason, rest, key_rejected=key_rejected)
 
 
 def _next_month_start(now: datetime) -> datetime:
@@ -114,6 +120,8 @@ class SupadataCaptionSource:
         try:
             response = self._client.get(SUPADATA_TRANSCRIPT_URL, params=params)
             transcript = self._transcript(response)
+        except httpx.TimeoutException as exc:
+            raise _unavailable(type(exc).__name__, code=FailureCode.TIMEOUT) from exc
         except httpx.HTTPError as exc:
             raise _unavailable(type(exc).__name__) from exc
         except ValidationError as exc:
@@ -130,7 +138,12 @@ class SupadataCaptionSource:
         if refusal is not None:
             raise CaptionsRefusedError(refusal)
         rest: timedelta | None = None
+        if status == HTTPStatus.UNAUTHORIZED:
+            _log.warning("hosted caption key refused")
+            raise _unavailable(f"HTTP {status}", key_rejected=True)
+        code = FailureCode.UPSTREAM_ERROR
         if status == HTTPStatus.TOO_MANY_REQUESTS:
+            code = FailureCode.RATE_LIMITED
             rest = _LIMIT_COOLDOWN
             _log.warning("hosted caption limit reached", rest_s=int(rest.total_seconds()))
         elif status == HTTPStatus.PAYMENT_REQUIRED:
@@ -139,7 +152,7 @@ class SupadataCaptionSource:
             now = datetime.now(UTC)
             rest = _next_month_start(now) - now
             _log.warning("hosted caption plan refused", rest_s=int(rest.total_seconds()))
-        raise _unavailable(f"HTTP {status}", rest)
+        raise _unavailable(f"HTTP {status}", rest, code)
 
     def _await_job(self, job_id: str) -> _Transcript:
         deadline = time.monotonic() + self._job_timeout_s
@@ -154,12 +167,12 @@ class SupadataCaptionSource:
                 return _Transcript(content=state.content, lang=state.lang)
             if state.status is _JobStatus.FAILED:
                 raise _unavailable("job failed")
-        raise _unavailable("job timed out")
+        raise _unavailable("job timed out", code=FailureCode.TIMEOUT)
 
     def _captions(self, request: TranscriptRequest, transcript: _Transcript) -> Captions:
         # The service answers in another language when the wanted one has no captions.
         if base_language(transcript.lang) != base_language(request.language):
-            raise CaptionsRefusedError(FailureCode.LANGUAGE_UNAVAILABLE)
+            raise CaptionsRefusedError(FailureCode.LANGUAGE_UNAVAILABLE, (transcript.lang,))
         snippets = [
             TimedText(line.text, line.offset / MS_PER_SECOND, line.duration / MS_PER_SECOND)
             for line in transcript.content

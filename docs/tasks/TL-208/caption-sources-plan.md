@@ -2,7 +2,7 @@
 
 Jira: [TL-208](https://tama-nguyen.atlassian.net/browse/TL-208)
 
-Status: draft for owner review, 2026-12-21. Phase A is implemented in trellis-ai (branch `feat/TL-208-caption-source-registry`); B to E are not. Builds on
+Status: draft for owner review, 2026-12-21. Phase A is merged in trellis-ai; phase C is on branch `feat/TL-208-worker-policy`; B and D are in review; E is not started. Builds on
 `trellis-web/docs/tasks/TL-205/shadowing-plan.md` §2 and §5.
 
 ## 1. Goal
@@ -213,3 +213,8 @@ until phases B and C.
 TL-205 §2 says Supadata is not used. With this plan it stays as a source the admin can switch off
 (owner request, 2026-12-21). The rest of §2 (sources, prices, starting cap of $0.16 a day) stands;
 its order becomes the recommended order, which the admin may change.
+
+## 9. Risks
+
+- Accepted: a crash between a paid call and its settle can lead to two calls for one charge, because
+  the redelivered event reuses the reservation key.

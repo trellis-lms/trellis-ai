@@ -115,6 +115,8 @@ def classify(error: Exception) -> CaptionsRefusedError | SourceUnavailableError 
         result = SourceUnavailableError(
             FailureCode.UPSTREAM_BLOCKED, type(error).__name__, BLOCKED_REST
         )
+    elif isinstance(error, requests.Timeout):
+        result = SourceUnavailableError(FailureCode.TIMEOUT, type(error).__name__)
     elif isinstance(error, CouldNotRetrieveTranscript | requests.RequestException):
         result = SourceUnavailableError(FailureCode.UPSTREAM_ERROR, type(error).__name__)
     return result
@@ -134,7 +136,9 @@ def select_track(tracks: Iterable[Transcript], language: str) -> Transcript:
         found = [track for track in candidates if matches(track.language_code)]
         if found:
             return min(found, key=lambda track: track.is_generated)
-    raise CaptionsRefusedError(FailureCode.LANGUAGE_UNAVAILABLE)
+    raise CaptionsRefusedError(
+        FailureCode.LANGUAGE_UNAVAILABLE, tuple(track.language_code for track in candidates)
+    )
 
 
 class YoutubeCaptionSource:

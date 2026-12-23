@@ -1,8 +1,9 @@
 """Configuration of the video-transcript worker (the ``[worker]`` section of its config file)."""
 
-from typing import Annotated
+from enum import StrEnum
+from typing import Annotated, Self
 
-from pydantic import Field, SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 
 from trellis_core.config import ConfigModel
 from trellis_video_transcript.constants import (
@@ -13,13 +14,24 @@ from trellis_video_transcript.constants import (
 from trellis_video_transcript.sources.base import SourceName
 
 
+class ControlMode(StrEnum):
+    BACKEND = "backend"
+    """The order, the switches, the caps and the keys come from the backend's admin page."""
+    LOCAL = "local"
+    """A dry run on a developer's machine: ``sources`` and the environment's keys, and no cap."""
+
+
 class VideoTranscriptConfig(ConfigModel):
+    control: ControlMode = ControlMode.BACKEND
+    policy_ttl_s: Annotated[float, Field(gt=0, le=60)] = 60.0
+    """How long the backend's policy and keys are kept, so an admin's change applies within a
+    minute."""
     sources: Annotated[tuple[SourceName, ...], Field(min_length=1)] = (
         SourceName.SUPADATA,
         SourceName.YOUTUBE,
     )
-    """Caption sources in the order they are asked. A source without its key is skipped at startup;
-    supadata is asked only for requesters that cannot hear the video themselves."""
+    """``control = "local"`` only: caption sources in the order they are asked. A source without its
+    key is skipped at startup; supadata is asked only for requesters that cannot hear the video."""
     proxy_url: SecretStr | None = None
     """Optional HTTP(S) proxy for every call to YouTube (a residential proxy once deployed). It
     usually carries credentials, hence a secret."""
@@ -34,6 +46,8 @@ class VideoTranscriptConfig(ConfigModel):
     """How long Dami Studio's run may take; Apify's synchronous endpoint stops at 300 s."""
     dami_max_charge_usd: Annotated[float, Field(gt=0, le=DAMI_MAX_CHARGE_LIMIT_USD)] = 0.002
     """The most one Dami Studio call may charge (sent as ``maxTotalChargeUsd``)."""
+    dami_price_usd: Annotated[float, Field(gt=0)] = 0.0009
+    """What a delivered Dami Studio transcript costs; a success is booked at this."""
 
     @field_validator("sources")
     @classmethod
@@ -41,3 +55,9 @@ class VideoTranscriptConfig(ConfigModel):
         if len(set(value)) != len(value):
             raise ValueError("a source is listed twice")
         return value
+
+    @model_validator(mode="after")
+    def _price_within_the_ceiling(self) -> Self:
+        if self.dami_price_usd > self.dami_max_charge_usd:
+            raise ValueError("dami_price_usd is above dami_max_charge_usd")
+        return self

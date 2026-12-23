@@ -89,13 +89,13 @@ class TrellisSettings(BaseSettings):
     ``NOT_CONFIGURED`` instead of translating."""
 
     supadata_api_key: SecretStr | None = None
-    """API key of the hosted caption service (Supadata) the ``video-transcript`` worker tries first
-    for requesters that cannot hear the video themselves (phones, tablets). Unset or blank: that
-    source is skipped."""
+    """API key of the hosted caption service (Supadata), for a local dry run of the
+    ``video-transcript`` worker (``control = "local"``) only; a deployed worker uses the key saved on
+    the admin page. Unset or blank: that source is skipped."""
     apify_token: SecretStr | None = None
-    """Apify API token, used by the ``video-transcript`` worker's Dami Studio caption source. It
-    spends money on every call, so the source is built only when this is set and ``dami`` is listed
-    in the worker's ``sources``. Unset or blank: that source is skipped."""
+    """Apify API token of the Dami Studio caption source, for a local dry run of the
+    ``video-transcript`` worker (``control = "local"``) only. It spends money on every call.
+    Unset or blank: that source is skipped."""
 
     @field_validator(
         "gemini_api_key",
@@ -125,6 +125,17 @@ class TrellisSettings(BaseSettings):
     """Bind address of /health/* and /metrics. ``0.0.0.0`` only where Prometheus scrapes it."""
     health_port: int = 9464
     """Port of /health/* and /metrics; ``trellis worker health`` probes it."""
+    state_dir: Path | None = None
+    """Where a worker keeps local state that must survive a restart, such as results not yet
+    reported (default ``~/.local/state/trellis``; the image sets ``/app/state``)."""
+    report_retry_base_delay_s: float = Field(default=1.0, gt=0)
+    """First delay before the video-transcript worker reports a result again; it doubles, with
+    full jitter."""
+    report_retry_max_delay_s: float = Field(default=300.0, gt=0)
+    """Longest delay between two attempts to report a result."""
+    report_retry_budget_s: float = Field(default=3600.0, gt=0)
+    """How long a report is retried. After that it stays stored until the worker restarts or the
+    transcript is requested again."""
 
 
 @lru_cache(maxsize=1)

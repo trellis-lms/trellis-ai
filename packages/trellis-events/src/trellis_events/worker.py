@@ -13,7 +13,7 @@ Register it as an entry point in the ``trellis.workers`` group of the worker's `
 """
 
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 
 from pydantic import SecretStr
@@ -47,6 +47,10 @@ def _empty_status() -> JsonObject:
     return {}
 
 
+def _no_gauges() -> Mapping[str, float]:
+    return {}
+
+
 @dataclass(frozen=True)
 class WorkerParts:
     event_types: frozenset[str]
@@ -55,6 +59,8 @@ class WorkerParts:
     transformers: Sequence[Transformer] = ()
     #: Worker-specific numbers for ``--format json`` output and the status endpoint.
     status: Callable[[], JsonObject] = field(default=_empty_status)
+    #: Worker-specific gauges for /metrics, exported as ``trellis_worker_<name>``.
+    gauges: Callable[[], Mapping[str, float]] = field(default=_no_gauges)
     #: Readiness of the worker's own dependencies (e.g. the inbox database) for /health/ready.
     ready: Callable[[], bool] = field(default=_always_ready)
     #: Releases worker resources (connection pools); called once after the pipeline closed.

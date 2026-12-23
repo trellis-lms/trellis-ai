@@ -113,6 +113,9 @@ The worker serves `/health/live`, `/health/ready` and `/metrics` (Prometheus) on
 `TRELLIS_HEALTH_PORT`; `trellis worker health notification-stats` exits 0 only when it is ready, which is
 what the container healthcheck calls.
 
+A deployed `video-transcript` container needs a volume mounted at `/app/state`; see
+[running a worker in a container](docs/guide/reference.md#running-a-worker-in-a-container).
+
 Full walkthrough of all three repos: `../trellis-backend/docs/guide/running.md`.
 
 ## Delivery guarantees
