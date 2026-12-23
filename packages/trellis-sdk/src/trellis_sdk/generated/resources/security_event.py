@@ -35,6 +35,7 @@ class SecurityEventResource:
             "ROLE_GRANT_LIST",
             "COURSE_ACCESS",
             "NOTIFICATION_ACCESS",
+            "QUESTION_SET_ACCESS",
             "VIDEO_TRANSCRIPT_ACCESS",
             "AUTHENTICATE",
             "REFRESH_REPLAY",

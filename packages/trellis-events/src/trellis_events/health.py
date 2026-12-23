@@ -4,7 +4,8 @@
   Postgres: restarting a worker does not fix a broker outage, it only adds a rebalance.
 * ``GET /health/ready`` 200 when every check passes: the source is connected, the inbox database
   answers, and no shutdown was requested; otherwise 503 with the failing checks.
-* ``GET /metrics``      Prometheus text format: pipeline counters, readiness, consumer lag.
+* ``GET /metrics``      Prometheus text format: pipeline counters, readiness, consumer lag, the
+  worker's own gauges.
 
 Binding defaults to 127.0.0.1; a container that must be probed from outside sets ``host`` to
 ``0.0.0.0`` explicitly. The server is off unless ``[health] enabled = true``.
@@ -69,12 +70,14 @@ class HealthServer:
         checks: Mapping[str, Check],
         counters: Callable[[], Mapping[str, int]],
         lag: Callable[[], Mapping[PartitionId, int]],
+        gauges: Callable[[], Mapping[str, float]] = dict,
     ) -> None:
         self._config = config
         self._consumer = consumer
         self._checks = dict(checks)
         self._counters = counters
         self._lag = lag
+        self._gauges = gauges
         self._server: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
 
@@ -124,6 +127,9 @@ class HealthServer:
             f"# TYPE {METRIC_PREFIX}_ready gauge",
             f"{METRIC_PREFIX}_ready{{{label}}} {int(ready)}",
         ]
+        for name, value in sorted(self._gauges().items()):
+            metric = f"{METRIC_PREFIX}_{name}"
+            lines += [f"# TYPE {metric} gauge", f"{metric}{{{label}}} {value}"]
         lag_metric = "trellis_consumer_lag"
         lines.append(f"# TYPE {lag_metric} gauge")
         for (topic, partition), lag in sorted(self._lag().items()):

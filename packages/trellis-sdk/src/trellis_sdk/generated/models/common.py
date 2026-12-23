@@ -4,9 +4,80 @@
 
 from __future__ import annotations
 
+from enum import StrEnum
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+
+
+class Source(StrEnum):
+    YOUTUBE = "YOUTUBE"
+    DAMI = "DAMI"
+    SUPADATA = "SUPADATA"
+    STREAMERS = "STREAMERS"
+    DEAPI = "DEAPI"
+
+
+class ContentEntry(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    id: str | None = None
+    text: str | None = None
+
+
+class PairMatch(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    left_id: Annotated[str | None, Field(alias="leftId")] = None
+    right_id: Annotated[str | None, Field(alias="rightId")] = None
+
+
+class Kind2(StrEnum):
+    FILL_BLANK = "FILL_BLANK"
+    DICTATION = "DICTATION"
+    SHADOWING = "SHADOWING"
+
+
+class QuestionContent(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    items: list[ContentEntry] | None = None
+    left_entries: Annotated[list[ContentEntry] | None, Field(alias="leftEntries")] = None
+    options: list[ContentEntry] | None = None
+    right_entries: Annotated[list[ContentEntry] | None, Field(alias="rightEntries")] = None
+    statements: list[ContentEntry] | None = None
+
+
+class Difficulty(StrEnum):
+    EASY = "EASY"
+    MEDIUM = "MEDIUM"
+    HARD = "HARD"
+
+
+class Type2(StrEnum):
+    SINGLE_CHOICE = "SINGLE_CHOICE"
+    MULTIPLE_CHOICE = "MULTIPLE_CHOICE"
+    TRUE_FALSE = "TRUE_FALSE"
+    TRUE_FALSE_GROUP = "TRUE_FALSE_GROUP"
+    SHORT_ANSWER = "SHORT_ANSWER"
+    PAIR = "PAIR"
+    ORDERING = "ORDERING"
+    ESSAY = "ESSAY"
+
+
+class StatementAnswer(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    statement_id: Annotated[str | None, Field(alias="statementId")] = None
+    statement_is_true: Annotated[bool | None, Field(alias="statementIsTrue")] = None
 
 
 class Violation(BaseModel):
@@ -17,6 +88,21 @@ class Violation(BaseModel):
     code: str
     field: str
     message: str
+
+
+class AnswerKey(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    accepted_answers: Annotated[list[str] | None, Field(alias="acceptedAnswers")] = None
+    correct: bool | None = None
+    correct_option_ids: Annotated[list[str] | None, Field(alias="correctOptionIds")] = None
+    order: list[str] | None = None
+    pairs: list[PairMatch] | None = None
+    statement_answers: Annotated[list[StatementAnswer] | None, Field(alias="statementAnswers")] = (
+        None
+    )
 
 
 class Problem(BaseModel):
@@ -37,3 +123,41 @@ class Problem(BaseModel):
     title: str
     trace_id: Annotated[str | None, Field(alias="traceId")] = None
     type: str
+
+
+class QuestionRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    answer_key: Annotated[AnswerKey | None, Field(alias="answerKey")] = None
+    bank_id: Annotated[str | None, Field(alias="bankId")] = None
+    content: QuestionContent | None = None
+    difficulty: Difficulty | None = None
+    explanation: str | None = None
+    language: str | None = None
+    prompt: str
+    subject: str | None = None
+    topic: str | None = None
+    type: Type2
+
+
+class QuestionView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    answer_key: Annotated[AnswerKey, Field(alias="answerKey")]
+    bank_id: Annotated[str, Field(alias="bankId")]
+    content: QuestionContent
+    difficulty: Difficulty | None = None
+    explanation: str | None = None
+    id: str
+    language: str | None = None
+    prompt: str
+    revision: int | None = None
+    revision_id: Annotated[str, Field(alias="revisionId")]
+    subject: str | None = None
+    topic: str | None = None
+    type: Type2
+    updated_at: Annotated[AwareDatetime, Field(alias="updatedAt")]

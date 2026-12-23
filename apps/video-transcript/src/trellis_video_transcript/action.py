@@ -1,4 +1,6 @@
-"""The action: fetch captions once per event, report READY or FAILED, whatever the delivery count."""
+"""The action: fetch captions once per event and hand READY or FAILED to the outbox to report."""
+
+from dataclasses import replace
 
 from trellis_core.errors import PermanentError
 from trellis_core.logs import get_logger
@@ -6,7 +8,6 @@ from trellis_events.generated.video_transcript_requested_v1 import VideoTranscri
 from trellis_events.inbox.base import InboxGuard
 from trellis_events.pipeline.model import InboundEvent
 from trellis_events.pipeline.settings import PipelineReport
-from trellis_sdk.errors import BadRequestError, UnprocessableError
 from trellis_video_transcript.errors import CaptionsRefusedError, UpstreamUnavailableError
 from trellis_video_transcript.model import (
     FailureCode,
@@ -15,7 +16,7 @@ from trellis_video_transcript.model import (
     TranscriptResult,
 )
 from trellis_video_transcript.oembed import VideoInfoSource
-from trellis_video_transcript.sink import ResultSink
+from trellis_video_transcript.outbox import ReportOutbox
 from trellis_video_transcript.sources.base import CaptionSource
 
 _log = get_logger(__name__)
@@ -27,7 +28,7 @@ class RecordTranscript[TxT]:
         inbox: InboxGuard[TxT],
         captions: CaptionSource,
         video_info: VideoInfoSource,
-        sink: ResultSink,
+        outbox: ReportOutbox,
         report: PipelineReport,
         *,
         max_attempts: int,
@@ -35,7 +36,7 @@ class RecordTranscript[TxT]:
         self._inbox = inbox
         self._captions = captions
         self._video_info = video_info
-        self._sink = sink
+        self._outbox = outbox
         self._report = report
         self._max_attempts = max_attempts
 
@@ -49,18 +50,24 @@ class RecordTranscript[TxT]:
             language=payload.language,
             translate_to=payload.translate_to,
             prefer_hosted=bool(payload.prefer_hosted_captions),
+            request_attempt=payload.attempt,
         )
         envelope = event.envelope
+        request = replace(request, event_id=str(envelope.event_id), attempt=event.attempt)
         try:
             with self._inbox.transaction(envelope.event_id, envelope.correlation_id) as tx:
                 if tx is None:
                     self._report.increment("duplicates")
                     _log.info("duplicate delivery skipped")
                     return
+                self._outbox.discard_superseded(request.transcript_id, request.request_attempt)
+                if self._outbox.resend(request.transcript_id):
+                    _log.info("stored result reused", transcript_id=request.transcript_id)
+                    return
                 result = self._resolve(request)
-                self._deliver(request, result)
+                self._submit(request, result)
                 _log.info(
-                    "transcript result sent",
+                    "transcript result recorded",
                     transcript_id=request.transcript_id,
                     outcome=result.outcome.value,
                     failure_code=result.failure_code.value if result.failure_code else None,
@@ -72,22 +79,18 @@ class RecordTranscript[TxT]:
                 self._report_exhausted(request, exc)
             raise
 
-    def _deliver(self, request: TranscriptRequest, result: TranscriptResult) -> None:
-        try:
-            self._sink.send(request.transcript_id, result)
-        except (BadRequestError, UnprocessableError):
-            # The backend rejected the body itself: retrying the same body cannot help, and the
-            # event goes to the DLQ where nothing would settle the row. A body-free FAILED does.
-            if result.outcome is Outcome.READY:
-                _log.error("result rejected by the backend, reporting FAILED instead")
-                self._report_failed(request, FailureCode.UPSTREAM_ERROR)
-            raise
+    def _submit(self, request: TranscriptRequest, result: TranscriptResult) -> None:
+        self._outbox.submit(
+            request.transcript_id, request.event_id, request.request_attempt, result
+        )
 
     def _resolve(self, request: TranscriptRequest) -> TranscriptResult:
         try:
             captions = self._captions.fetch(request)
         except CaptionsRefusedError as refused:
-            return TranscriptResult.failed(refused.code)
+            return TranscriptResult.failed(
+                refused.code, refused.available_languages, refused.sources_changed_at
+            )
         return TranscriptResult(
             Outcome.READY, video=self._video_info.lookup(request.video_id), captions=captions
         )
@@ -98,15 +101,13 @@ class RecordTranscript[TxT]:
         Without this the transcript would stay PENDING forever, because a dead-lettered event is
         not seen again until someone replays it.
         """
-        code = (
-            error.code
-            if isinstance(error, UpstreamUnavailableError)
-            else FailureCode.UPSTREAM_ERROR
-        )
-        self._report_failed(request, code)
-
-    def _report_failed(self, request: TranscriptRequest, code: FailureCode) -> None:
+        code = FailureCode.UPSTREAM_ERROR
+        changed_at = None
+        if isinstance(error, UpstreamUnavailableError):
+            code, changed_at = error.code, error.sources_changed_at
         try:
-            self._sink.send(request.transcript_id, TranscriptResult.failed(code))
+            # A result that was fetched and is waiting must not be overwritten by a failure.
+            if not self._outbox.has_result(request.transcript_id):
+                self._submit(request, TranscriptResult.failed(code, sources_changed_at=changed_at))
         except Exception:  # noqa: BLE001 - the original error is the one the DLQ must record
             _log.exception("could not report the failure to the backend", failure_code=code.value)

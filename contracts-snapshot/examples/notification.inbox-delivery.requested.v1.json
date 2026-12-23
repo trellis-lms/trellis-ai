@@ -1,0 +1,26 @@
+{
+  "eventId": "01a1d97f-e500-7d85-a591-84b62830fb15",
+  "eventType": "notification.inbox-delivery.requested",
+  "eventVersion": 1,
+  "aggregateType": "ExamRound",
+  "aggregateId": "301",
+  "occurredAt": "2026-12-22T02:00:00Z",
+  "producer": "trellis-backend",
+  "correlationId": "req-7c4d1f9f",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "actor": {
+    "type": "USER",
+    "id": "42"
+  },
+  "payload": {
+    "kind": "REMINDER",
+    "recipientIds": ["51", "52"],
+    "subject": "Sample mid-term round",
+    "context": "Sample mock exam",
+    "note": "Please hand in before Friday.",
+    "targetType": "EXAM_ROUND",
+    "targetId": "301",
+    "dedupeKey": "7001",
+    "occurredAt": "2026-12-22T02:00:00Z"
+  }
+}

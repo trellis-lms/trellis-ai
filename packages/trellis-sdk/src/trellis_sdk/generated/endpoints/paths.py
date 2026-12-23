@@ -44,6 +44,22 @@ class AuthPaths:
     VERIFY_EMAIL: Final = "/api/auth/verify-email"
 
 
+class CaptionSourcePaths:
+    """Paths of the ``caption-source`` operations."""
+
+    GET_CAPTION_SOURCES: Final = "/api/video-caption-sources"
+    SAVE_CAPTION_POLICY: Final = "/api/video-caption-sources"
+    LIST_CAPTION_CHANGES: Final = "/api/video-caption-sources/changes"
+    GET_CAPTION_POLICY: Final = "/api/video-caption-sources/policy"
+    READ_PROVIDER_KEYS: Final = "/api/video-caption-sources/provider-keys"
+    SAVE_PROVIDER_KEY: Final = "/api/video-caption-sources/providers/{provider}/key"
+    REMOVE_PROVIDER_KEY: Final = "/api/video-caption-sources/providers/{provider}/key"
+    SETTLE_CAPTION_CALL: Final = "/api/video-caption-sources/reservations/{key}/result"
+    REPORT_CAPTION_STATUS: Final = "/api/video-caption-sources/status"
+    GET_CAPTION_USAGE: Final = "/api/video-caption-sources/usage"
+    RESERVE_CAPTION_CALL: Final = "/api/video-caption-sources/{source}/reservations"
+
+
 class CoursePaths:
     """Paths of the ``course`` operations."""
 
@@ -55,10 +71,27 @@ class CoursePaths:
     ARCHIVE_COURSE: Final = "/api/courses/{code}/archive"
 
 
+class InboxPaths:
+    """Paths of the ``inbox`` operations."""
+
+    LIST_INBOX_ITEMS: Final = "/api/notification-inbox/items"
+    MARK_INBOX_ITEM_READ: Final = "/api/notification-inbox/items/{itemId}/read"
+    MARK_INBOX_READ_UNTIL: Final = "/api/notification-inbox/read-until"
+    STREAM_INBOX: Final = "/api/notification-inbox/stream"
+    GET_UNREAD_COUNT: Final = "/api/notification-inbox/unread-count"
+
+
 class LearnerCoursePaths:
     """Paths of the ``learner-course`` operations."""
 
     GET_COURSE_1: Final = "/api/learn/courses/{code}"
+
+
+class MaintenancePaths:
+    """Paths of the ``maintenance`` operations."""
+
+    GET_MAINTENANCE: Final = "/api/platform/maintenance"
+    UPDATE_MAINTENANCE: Final = "/api/platform/maintenance"
 
 
 class MyCapabilitiesPaths:
@@ -76,6 +109,7 @@ class NotificationPaths:
     UPDATE_NOTIFICATION: Final = "/api/notifications/{code}"
     ARCHIVE_NOTIFICATION: Final = "/api/notifications/{code}/archive"
     PUBLISH_NOTIFICATION: Final = "/api/notifications/{code}/publish"
+    GET_NOTIFICATION_STATS: Final = "/api/notifications/{code}/stats"
 
 
 class OpsPaths:
@@ -86,12 +120,49 @@ class OpsPaths:
     REBUILD: Final = "/api/ops/read-models/{name}/rebuild"
 
 
+class PermissionPaths:
+    """Paths of the ``permission`` operations."""
+
+    LIST_PERMISSIONS: Final = "/api/permissions"
+
+
 class PreviewPaths:
     """Paths of the ``preview`` operations."""
 
     START: Final = "/api/previews"
     GET: Final = "/api/previews/{id}"
     END: Final = "/api/previews/{id}"
+
+
+class QuestionPaths:
+    """Paths of the ``question`` operations."""
+
+    LIST_QUESTIONS: Final = "/api/questions"
+    CREATE_QUESTION: Final = "/api/questions"
+    GET_QUESTION: Final = "/api/questions/{id}"
+    UPDATE_QUESTION: Final = "/api/questions/{id}"
+    LIST_QUESTION_REVISIONS: Final = "/api/questions/{id}/revisions"
+
+
+class QuestionBankPaths:
+    """Paths of the ``question-bank`` operations."""
+
+    LIST_QUESTION_BANKS: Final = "/api/question-banks"
+    CREATE_QUESTION_BANK: Final = "/api/question-banks"
+    RENAME_QUESTION_BANK: Final = "/api/question-banks/{id}"
+    ARCHIVE_QUESTION_BANK: Final = "/api/question-banks/{id}/archive"
+
+
+class QuestionSetPaths:
+    """Paths of the ``question-set`` operations."""
+
+    LIST_QUESTION_SETS: Final = "/api/question-sets"
+    CREATE_QUESTION_SET: Final = "/api/question-sets"
+    GET_QUESTION_SET: Final = "/api/question-sets/{id}"
+    SAVE_QUESTION_SET: Final = "/api/question-sets/{id}/content"
+    COPY_QUESTIONS: Final = "/api/question-sets/{id}/question-copies"
+    LIST_QUESTION_SET_REVISIONS: Final = "/api/question-sets/{id}/revisions"
+    GET_QUESTION_SET_REVISION: Final = "/api/question-sets/{id}/revisions/{number}"
 
 
 class RoleGrantPaths:
@@ -120,10 +191,32 @@ class UserAdminPaths:
     SUSPEND: Final = "/api/admin/users/{id}/suspend"
 
 
+class VideoLibraryPaths:
+    """Paths of the ``video-library`` operations."""
+
+    IMPORT_LIBRARY: Final = "/api/video-study/me/import"
+    UPDATE_NOTE: Final = "/api/video-study/me/notes/{id}"
+    DELETE_NOTE: Final = "/api/video-study/me/notes/{id}"
+    LIST_VIDEOS: Final = "/api/video-study/me/videos"
+    GET_VIDEO: Final = "/api/video-study/me/videos/{videoId}"
+    OPEN_VIDEO: Final = "/api/video-study/me/videos/{videoId}"
+    REMOVE_VIDEO: Final = "/api/video-study/me/videos/{videoId}"
+    LIST_NOTES: Final = "/api/video-study/me/videos/{videoId}/notes"
+    ADD_NOTE: Final = "/api/video-study/me/videos/{videoId}/notes"
+    RECORD_POSITION: Final = "/api/video-study/me/videos/{videoId}/position"
+
+
 class VideoPracticePaths:
     """Paths of the ``video-practice`` operations."""
 
     RECORD_ANSWER: Final = "/api/video-practice/answers"
+
+
+class VideoPracticeHistoryPaths:
+    """Paths of the ``video-practice-history`` operations."""
+
+    LIST_HISTORY: Final = "/api/video-study/me/practice"
+    LIST_LATEST: Final = "/api/video-study/me/videos/{videoId}/practice/latest"
 
 
 class VideoStudyMePaths:

@@ -1,9 +1,11 @@
 """Plugin entry point (``trellis.workers`` -> ``video-transcript``)."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from pathlib import Path
 
 from pydantic import SecretStr
 
+from trellis_core.backoff import Backoff
 from trellis_core.env_vars import get_settings
 from trellis_core.json_types import JsonObject
 from trellis_core.logs import get_logger
@@ -14,14 +16,20 @@ from trellis_events.inbox.memory import InMemoryInboxGuard
 from trellis_events.worker import WorkerContext, WorkerDefinition, WorkerParts
 from trellis_sdk.client import TrellisClient
 from trellis_video_transcript.action import RecordTranscript
-from trellis_video_transcript.config import VideoTranscriptConfig
-from trellis_video_transcript.constants import WORKER_NAME
+from trellis_video_transcript.config import ControlMode, VideoTranscriptConfig
+from trellis_video_transcript.constants import MS_PER_SECOND, WORKER_NAME
 from trellis_video_transcript.oembed import OEmbedVideoInfo
+from trellis_video_transcript.outbox import ReportOutbox, ReportStore
 from trellis_video_transcript.sink import SdkResultSink
-from trellis_video_transcript.sources.registry import build_router
+from trellis_video_transcript.sources.ledger import BackendLedger
+from trellis_video_transcript.sources.policy import PolicyCatalog
+from trellis_video_transcript.sources.registry import build_local_catalog
 from trellis_video_transcript.sources.router import CaptionSourceRouter
 
 _log = get_logger(__name__)
+
+# Under the home directory, unless TRELLIS_STATE_DIR says where.
+_DEFAULT_STATE_DIR = Path(".local", "state", "trellis")
 
 
 @plugin(
@@ -37,38 +45,64 @@ class VideoTranscriptWorker(WorkerDefinition):
         # Fails fast with a ConfigurationError (exit 78) when the backend credentials are missing.
         client = TrellisClient.from_env()
         video_info = OEmbedVideoInfo(config.request_timeout_s, config.proxy_url)
-        captions = build_router(config, get_settings())
+        captions = self._router(config, client)
+        outbox = self._outbox(client)
 
         def close() -> None:
+            outbox.close()
             captions.close()
             video_info.close()
             client.close()
 
         if ctx.database_url is not None:
             return self._postgres(
-                ctx.database_url, ctx, config, captions, video_info, client, close
+                ctx.database_url, ctx, config, captions, video_info, outbox, close
             )
         inbox = InMemoryInboxGuard(ctx.settings.consumer_name)
         return WorkerParts(
             event_types=frozenset({EVENT_TYPE}),
-            action=self._action(inbox, ctx, config, captions, video_info, client),
+            action=self._action(inbox, ctx, captions, video_info, outbox),
+            status=lambda: dict(_pending_gauges(outbox)),
+            gauges=lambda: _pending_gauges(outbox),
             close=close,
         )
+
+    @staticmethod
+    def _outbox(client: TrellisClient) -> ReportOutbox:
+        settings = get_settings()
+        outbox = ReportOutbox(
+            ReportStore(settings.state_dir or Path.home() / _DEFAULT_STATE_DIR),
+            SdkResultSink(client.video_transcript),
+            Backoff(
+                base_delay_ms=round(settings.report_retry_base_delay_s * MS_PER_SECOND),
+                max_delay_ms=round(settings.report_retry_max_delay_s * MS_PER_SECOND),
+            ),
+            settings.report_retry_budget_s,
+        )
+        outbox.start()
+        return outbox
+
+    @staticmethod
+    def _router(config: VideoTranscriptConfig, client: TrellisClient) -> CaptionSourceRouter:
+        if config.control is ControlMode.LOCAL:
+            _log.warning("caption sources follow the local file: no cap applies, for dry runs only")
+            return CaptionSourceRouter(build_local_catalog(config, get_settings()))
+        ledger = BackendLedger(client.caption_source)
+        return CaptionSourceRouter(PolicyCatalog(client.caption_source, config), ledger)
 
     @staticmethod
     def _action[TxT](
         inbox: InboxGuard[TxT],
         ctx: WorkerContext,
-        config: VideoTranscriptConfig,
         captions: CaptionSourceRouter,
         video_info: OEmbedVideoInfo,
-        client: TrellisClient,
+        outbox: ReportOutbox,
     ) -> RecordTranscript[TxT]:
         return RecordTranscript(
             inbox,
             captions,
             video_info,
-            SdkResultSink(client.video_transcript),
+            outbox,
             ctx.report,
             max_attempts=ctx.settings.retry.max_attempts,
         )
@@ -80,7 +114,7 @@ class VideoTranscriptWorker(WorkerDefinition):
         config: VideoTranscriptConfig,
         captions: CaptionSourceRouter,
         video_info: OEmbedVideoInfo,
-        client: TrellisClient,
+        outbox: ReportOutbox,
         close_clients: Callable[[], None],
     ) -> WorkerParts:
         # Imported lazily: psycopg is only installed with the postgres extra.
@@ -94,7 +128,17 @@ class VideoTranscriptWorker(WorkerDefinition):
 
         return WorkerParts(
             event_types=frozenset({EVENT_TYPE}),
-            action=VideoTranscriptWorker._action(inbox, ctx, config, captions, video_info, client),
+            action=VideoTranscriptWorker._action(inbox, ctx, captions, video_info, outbox),
+            status=lambda: dict(_pending_gauges(outbox)),
+            gauges=lambda: _pending_gauges(outbox),
             ready=inbox.check,
             close=close,
         )
+
+
+def _pending_gauges(outbox: ReportOutbox) -> Mapping[str, float]:
+    stats = outbox.stats()
+    return {
+        "pending_reports": stats.count,
+        "oldest_pending_report_age_seconds": round(stats.oldest_age_s),
+    }

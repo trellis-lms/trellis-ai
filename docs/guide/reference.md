@@ -12,6 +12,7 @@ Without `--config`, `trellis worker run <name>` reads the environment:
 | `TRELLIS_EVENTS_TRANSPORT` | `kafka` or `inmemory` (default). In-memory without `--input` idles until SIGTERM. |
 | `TRELLIS_KAFKA_BOOTSTRAP_SERVERS` | Required for `kafka`. |
 | `TRELLIS_DATABASE_URL` | Worker database (inbox + worker tables). Unset = in-memory stores. Masked in logs. |
+| `TRELLIS_STATE_DIR` | Local state that must survive a restart. Default `~/.local/state/trellis`; the image sets `/app/state`. |
 | `TRELLIS_CONTRACTS_DIR` | Where the event schemas are; the image sets `/app/contracts`. |
 | `TRELLIS_HEALTH_HOST` / `TRELLIS_HEALTH_PORT` | `/health/live`, `/health/ready`, `/metrics` (default `127.0.0.1:9464`). |
 
@@ -21,12 +22,31 @@ value counts as unset; all are masked in logs):
 | Variable | Meaning |
 | --- | --- |
 | `TRELLIS_GEMINI_API_KEY` / `TRELLIS_ANTHROPIC_API_KEY` / `TRELLIS_OPENAI_API_KEY` | LLM keys of the translation worker (Pydantic AI). It uses the first provider in `[worker] providers` (default `gemini`, `anthropic`, `openai`) whose key is set, with `gemini_model`, `anthropic_model`, `openai_model` choosing the model. A quota or rate-limit answer (HTTP 402/429) falls over to the next provider with a key. No key at all: every request reports `NOT_CONFIGURED`. |
-| `TRELLIS_SUPADATA_API_KEY` | Supadata hosted captions, used only for requesters that cannot listen (phones, tablets). Unset or empty: that source is skipped. |
-| `TRELLIS_APIFY_TOKEN` | Apify token of the Dami Studio caption source. It costs money on every call and there is no daily cap yet, so do not list `dami` in `sources` in a deployment. Unset or empty: that source is skipped. |
+| `TRELLIS_SUPADATA_API_KEY` / `TRELLIS_APIFY_TOKEN` | Keys for a local dry run of the video-transcript worker (`[worker] control = "local"`) only. A deployed worker ignores them and uses the keys saved on the admin page. |
 
-The video-transcript worker tries its caption sources in the order of `[worker] sources` (default
-`["supadata", "youtube"]`; also `"dami"`). A source without its key is skipped and logged at startup;
-the worker refuses to start when none of the listed sources can be built.
+The video-transcript worker takes its caption sources from the backend's admin page "Caption
+sources": which are on, their order, their daily caps and the provider keys. It reads them again at
+least once a minute, so a change needs no restart. Before each call it reserves the cost and settles
+it afterwards. A Dami Studio call reserves `[worker] dami_max_charge_usd` (0.002); a delivered
+transcript is booked at `dami_price_usd` (0.0009, at most the ceiling), an unclear call keeps the
+ceiling. When the backend does not answer, it keeps what it last read, free sources still run
+and paid ones are skipped; if it never read a policy it uses YouTube only. Its user needs the
+`transcript-worker` role, and outside a developer's machine `TRELLIS_API_URL` must be HTTPS or a
+private network, because the keys travel over it.
+
+A fetched result is stored in `TRELLIS_STATE_DIR` before it is reported, so a backend outage costs
+neither the event's attempts nor a second fetch. In a deployment `/app/state` must be a mounted
+volume (`-v video-transcript-state:/app/state`), or pending reports are lost when the container is
+replaced. No answer, 401, 403, 409, 429 and 5xx are retried with jittered backoff
+(`TRELLIS_REPORT_RETRY_BASE_DELAY_S` 1, `..._MAX_DELAY_S` 300, `..._BUDGET_S` 3600); after the budget
+the report waits for a restart or a new request for the transcript. A report for a transcript that no
+longer exists (404), or that a newer request has superseded (409 `VIDEO_TRANSCRIPT_RESULT_STALE`),
+is dropped. `/metrics` has
+`trellis_worker_pending_reports` and `trellis_worker_oldest_pending_report_age_seconds`. A rejection
+that arrives after the event was acknowledged is logged as an error, not sent to the DLQ.
+
+With `control = "local"` the worker follows `[worker] sources` and the environment's keys instead,
+with no cap: a dry run on a developer's machine, never a deployment.
 
 The health server runs for every long-running worker (not for `--input` runs, and with `--config`
 only when `[health] enabled = true`). `trellis worker health <name>` exits 0 only when

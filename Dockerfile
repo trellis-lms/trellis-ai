@@ -74,7 +74,11 @@ RUN apt-get update \
  && apt-get upgrade -y --no-install-recommends \
  && rm -rf /var/lib/apt/lists/*
 RUN groupadd --system --gid 10001 app \
- && useradd --system --uid 10001 --gid app --home-dir /app --shell /usr/sbin/nologin app
+ && useradd --system --uid 10001 --gid app --home-dir /app --shell /usr/sbin/nologin app \
+ && install -d -o app -g app -m 0700 /app/state
+# Results waiting to be reported. Mount a named volume here: the anonymous one does not follow a
+# replaced container.
+VOLUME ["/app/state"]
 WORKDIR /app
 COPY --from=build --chown=app:app /app/.venv /app/.venv
 # Workers validate events against the JSON Schemas. They are mirrored in contracts-snapshot/ until
@@ -85,6 +89,7 @@ ENV PATH="/app/.venv/bin:${PATH}" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     TRELLIS_CONTRACTS_DIR=/app/contracts \
+    TRELLIS_STATE_DIR=/app/state \
     TRELLIS_WORKER_NAME=${WORKER_NAME} \
     TRELLIS_SERVICE_NAME=trellis-worker-${WORKER_NAME}
 USER app

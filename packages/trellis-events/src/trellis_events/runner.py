@@ -108,6 +108,7 @@ class RunnableWorker:
             },
             counters=lambda: _int_counters(pipeline.report.as_obj()),
             lag=pipeline.source.lag,
+            gauges=parts.gauges,
         )
         server.start()
         self.health_server = server
