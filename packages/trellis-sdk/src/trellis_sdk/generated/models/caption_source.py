@@ -81,6 +81,7 @@ class CaptionSourceActivityView(BaseModel):
     )
     calls: int
     cost_micros: Annotated[int, Field(alias="costMicros")]
+    settled: int
     source: Source
     successes: int
 
@@ -128,6 +129,7 @@ class CaptionUsageDayView(BaseModel):
     calls: int
     cost_micros: Annotated[int, Field(alias="costMicros")]
     day: date
+    settled: int
     successes: int
 
 

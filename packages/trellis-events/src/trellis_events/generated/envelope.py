@@ -51,8 +51,8 @@ class EventEnvelope(BaseModel):
         str,
         Field(
             alias="eventType",
-            description="<noun>.<past_verb>, e.g. notification.published. Also the logical topic name.",
-            pattern="^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$",
+            description="<noun>.<past_verb>, e.g. notification.published. A segment may join words with a hyphen, as in notification.inbox-delivery.requested. Also the logical topic name.",
+            pattern="^[a-z][a-z0-9_]*(-[a-z0-9_]+)*(\\.[a-z][a-z0-9_]*(-[a-z0-9_]+)*)+$",
         ),
     ]
     event_version: Annotated[
