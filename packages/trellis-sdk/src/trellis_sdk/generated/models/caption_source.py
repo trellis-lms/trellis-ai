@@ -178,7 +178,7 @@ class SaveProviderKeyRequest(BaseModel):
     key: str
 
 
-class Outcome3(StrEnum):
+class Outcome4(StrEnum):
     SUCCEEDED = "SUCCEEDED"
     NO_CAPTIONS = "NO_CAPTIONS"
     BLOCKED = "BLOCKED"
@@ -194,7 +194,7 @@ class SettleCaptionCallRequest(BaseModel):
     )
     cost_micros: Annotated[int, Field(alias="costMicros")]
     duration_ms: Annotated[int, Field(alias="durationMs")]
-    outcome: Outcome3
+    outcome: Outcome4
 
 
 class WorkerProviderKeyView(BaseModel):

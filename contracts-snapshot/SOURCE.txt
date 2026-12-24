@@ -1,4 +1,4 @@
 Mirror of trellis-backend/contracts (events, examples, testdata).
-source commit: a74ad9b5014f90c8e0d750dabe0bc77e76399eb4
-copied at:     2026-12-24T09:38:12Z
+source commit: b54b6063447df1643ea818e449a843ea2626887d
+copied at:     2026-12-24T10:06:35Z
 Do not edit the files here; see contracts-snapshot/README.md.

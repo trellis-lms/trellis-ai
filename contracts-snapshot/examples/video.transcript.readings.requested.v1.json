@@ -1,0 +1,16 @@
+{
+  "eventId": "01a1d97f-e500-7d85-a591-84b62830fb15",
+  "eventType": "video.transcript.readings.requested",
+  "eventVersion": 1,
+  "aggregateType": "VideoTranscriptReading",
+  "aggregateId": "3001",
+  "occurredAt": "2026-12-24T10:00:00Z",
+  "producer": "trellis-backend",
+  "correlationId": "req-9a4b1c7e",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "payload": {
+    "transcriptId": "1001",
+    "language": "ja",
+    "requestedAt": "2026-12-24T10:00:00Z"
+  }
+}

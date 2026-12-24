@@ -12,7 +12,38 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from trellis_sdk.generated.models.common import Source
 
 
+class ReadingsRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    kana: str | None = None
+    pinyin: str | None = None
+    zhuyin: str | None = None
+
+
+class ReadingsView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    kana: str | None = None
+    pinyin: str | None = None
+    zhuyin: str | None = None
+
+
 class FailureCode(StrEnum):
+    UNSUPPORTED_SCRIPT = "UNSUPPORTED_SCRIPT"
+    OUTPUT_INVALID = "OUTPUT_INVALID"
+    ENGINE_ERROR = "ENGINE_ERROR"
+
+
+class Outcome1(StrEnum):
+    READY = "READY"
+    FAILED = "FAILED"
+
+
+class FailureCode1(StrEnum):
     NO_CAPTIONS = "NO_CAPTIONS"
     VIDEO_UNAVAILABLE = "VIDEO_UNAVAILABLE"
     LOGIN_REQUIRED = "LOGIN_REQUIRED"
@@ -25,12 +56,7 @@ class FailureCode(StrEnum):
     EMBED_DISABLED = "EMBED_DISABLED"
 
 
-class Outcome1(StrEnum):
-    READY = "READY"
-    FAILED = "FAILED"
-
-
-class FailureCode1(StrEnum):
+class FailureCode2(StrEnum):
     NOT_CONFIGURED = "NOT_CONFIGURED"
     OUTPUT_INVALID = "OUTPUT_INVALID"
     UPSTREAM_ERROR = "UPSTREAM_ERROR"
@@ -103,7 +129,19 @@ class TrackRequest(BaseModel):
     source_language: Annotated[str, Field(alias="sourceLanguage")]
 
 
-class FailureCode2(StrEnum):
+class FailureCode3(StrEnum):
+    UNSUPPORTED_SCRIPT = "UNSUPPORTED_SCRIPT"
+    OUTPUT_INVALID = "OUTPUT_INVALID"
+    ENGINE_ERROR = "ENGINE_ERROR"
+
+
+class Status7(StrEnum):
+    PENDING = "PENDING"
+    READY = "READY"
+    FAILED = "FAILED"
+
+
+class FailureCode4(StrEnum):
     NO_CAPTIONS = "NO_CAPTIONS"
     VIDEO_UNAVAILABLE = "VIDEO_UNAVAILABLE"
     LOGIN_REQUIRED = "LOGIN_REQUIRED"
@@ -116,13 +154,7 @@ class FailureCode2(StrEnum):
     EMBED_DISABLED = "EMBED_DISABLED"
 
 
-class Status7(StrEnum):
-    PENDING = "PENDING"
-    READY = "READY"
-    FAILED = "FAILED"
-
-
-class FailureCode3(StrEnum):
+class FailureCode5(StrEnum):
     NOT_CONFIGURED = "NOT_CONFIGURED"
     OUTPUT_INVALID = "OUTPUT_INVALID"
     UPSTREAM_ERROR = "UPSTREAM_ERROR"
@@ -133,7 +165,7 @@ class TranslationRequestView(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    failure_code: Annotated[FailureCode3 | None, Field(alias="failureCode")] = None
+    failure_code: Annotated[FailureCode5 | None, Field(alias="failureCode")] = None
     status: Status7
     target_language: Annotated[str, Field(alias="targetLanguage")]
     transcript_id: Annotated[str, Field(alias="transcriptId")]
@@ -169,6 +201,26 @@ class VideoInfoRequest(BaseModel):
     title: str | None = None
 
 
+class ReadingPieceRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    readings: ReadingsRequest | None = None
+    text: str
+    uncertain: bool | None = None
+
+
+class ReadingPieceView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    readings: ReadingsView | None = None
+    text: str
+    uncertain: bool
+
+
 class RecordTranscriptResultRequest(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -176,7 +228,7 @@ class RecordTranscriptResultRequest(BaseModel):
     )
     attempt: int | None = None
     available_languages: Annotated[list[str] | None, Field(alias="availableLanguages")] = None
-    failure_code: Annotated[FailureCode | None, Field(alias="failureCode")] = None
+    failure_code: Annotated[FailureCode1 | None, Field(alias="failureCode")] = None
     outcome: Outcome1
     segments: list[SegmentRequest] | None = None
     source: Source | None = None
@@ -191,7 +243,7 @@ class RecordTranslationResultRequest(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    failure_code: Annotated[FailureCode1 | None, Field(alias="failureCode")] = None
+    failure_code: Annotated[FailureCode2 | None, Field(alias="failureCode")] = None
     outcome: Outcome1
     segments: list[SegmentRequest] | None = None
 
@@ -213,7 +265,7 @@ class TranscriptView(BaseModel):
     available_languages: Annotated[list[str], Field(alias="availableLanguages")]
     available_translations: Annotated[list[str], Field(alias="availableTranslations")]
     completed_at: Annotated[AwareDatetime | None, Field(alias="completedAt")] = None
-    failure_code: Annotated[FailureCode2 | None, Field(alias="failureCode")] = None
+    failure_code: Annotated[FailureCode4 | None, Field(alias="failureCode")] = None
     id: str
     language: str
     requested_at: Annotated[AwareDatetime, Field(alias="requestedAt")]
@@ -224,3 +276,42 @@ class TranscriptView(BaseModel):
     translation: list[Segment]
     video: VideoInfo | None = None
     video_id: Annotated[str, Field(alias="videoId")]
+
+
+class ReadingLineRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    pieces: list[ReadingPieceRequest]
+
+
+class ReadingLineView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    pieces: list[ReadingPieceView]
+
+
+class RecordReadingResultRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    engine_version: Annotated[int | None, Field(alias="engineVersion")] = None
+    failure_code: Annotated[FailureCode | None, Field(alias="failureCode")] = None
+    lines: list[ReadingLineRequest] | None = None
+    outcome: Outcome1
+
+
+class TranscriptReadingView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    engine_version: Annotated[int | None, Field(alias="engineVersion")] = None
+    failure_code: Annotated[FailureCode3 | None, Field(alias="failureCode")] = None
+    lines: list[ReadingLineView]
+    status: Status7
+    transcript_id: Annotated[str, Field(alias="transcriptId")]

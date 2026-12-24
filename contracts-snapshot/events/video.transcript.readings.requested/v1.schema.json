@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trellis.dev/contracts/events/video.transcript.readings.requested/v1.schema.json",
+  "title": "VideoTranscriptReadingsRequestedV1",
+  "description": "Payload of video.transcript.readings.requested v1, emitted by the learning-content module when the word readings of a ready Japanese or Simplified Chinese transcript have to be computed. The worker reads the segments through GET /api/video-transcripts/{transcriptId} and answers through PUT /api/video-transcripts/{transcriptId}/readings/result, not through an event.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["transcriptId", "language", "requestedAt"],
+  "properties": {
+    "transcriptId": { "type": "string", "pattern": "^[1-9][0-9]*$" },
+    "language": { "type": "string", "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$" },
+    "requestedAt": { "type": "string", "format": "date-time" }
+  }
+}

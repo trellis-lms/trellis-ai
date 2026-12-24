@@ -1,0 +1,35 @@
+[project]
+name = "trellis-transcript-readings"
+version = "0.1.0"
+description = "Worker: computes the word readings (furigana, pinyin, zhuyin) of a transcript for video.transcript.readings.requested v1 and reports them to the backend."
+requires-python = ">=3.12,<3.13"
+license = "Apache-2.0"
+dependencies = [
+    # The readings are only as stable as the two sources below. Moving either one changes what
+    # learners see: measure again, regenerate the risk table (scripts/generate-reading-risk-table.py)
+    # and raise ENGINE_VERSION. pypinyin is 0.x, so a minor release may change readings.
+    "pypinyin>=0.56,<0.57",
+    "sudachidict-core==20261015",
+    # 0.x as well: the next minor may change the API.
+    "sudachipy>=0.6.10,<0.8",
+    "trellis-core",
+    "trellis-events",
+    "trellis-sdk",
+]
+
+[project.optional-dependencies]
+# Image builds pick transports with WORKER_EXTRAS (Dockerfile), e.g. "kafka postgres".
+kafka = ["trellis-events[kafka]"]
+postgres = ["trellis-events[postgres]"]
+
+[project.entry-points."trellis.workers"]
+transcript-readings = "trellis_transcript_readings.worker:TranscriptReadingsWorker"
+
+[tool.uv.sources]
+trellis-core = { workspace = true }
+trellis-events = { workspace = true }
+trellis-sdk = { workspace = true }
+
+[build-system]
+requires = ["uv_build>=0.9,<0.14"]
+build-backend = "uv_build"
