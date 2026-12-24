@@ -316,6 +316,9 @@ class VideoTranscriptPaths:
 
     REQUEST_TRANSCRIPT: Final = "/api/video-transcripts"
     GET_TRANSCRIPT: Final = "/api/video-transcripts/{id}"
+    GET_READINGS: Final = "/api/video-transcripts/{id}/readings"
+    REQUEST_READINGS: Final = "/api/video-transcripts/{id}/readings"
+    RECORD_READING_RESULT: Final = "/api/video-transcripts/{id}/readings/result"
     RECORD_RESULT: Final = "/api/video-transcripts/{id}/result"
     REQUEST_TRANSLATION: Final = "/api/video-transcripts/{id}/translation-requests"
     GET_TRANSLATION_REQUEST: Final = "/api/video-transcripts/{id}/translation-requests/{language}"

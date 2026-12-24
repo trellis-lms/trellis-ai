@@ -37,5 +37,14 @@ in its docstring, and no code was copied:
                               hook (DataHub .agent-skills/, .claude/). The allowlist, the skills
                               and their contents are Trellis's own.
 
+This product includes a table of characters derived from the training split of the CPP dataset in
+g2pM (https://github.com/kakaobrain/g2pM), commit 170526ef.
+(c) Kakao Brain.
+Licensed under the Apache License, Version 2.0:
+http://www.apache.org/licenses/LICENSE-2.0
+
+- apps/transcript-readings/src/trellis_transcript_readings/chinese/data/risky_characters.tsv
+    written by scripts/generate-reading-risk-table.py; its header says how.
+
 Any further file adapted from a third party keeps its own license and gets an attribution header
 plus an entry in the list above.

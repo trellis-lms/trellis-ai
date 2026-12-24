@@ -58,6 +58,7 @@ publish, the generated copy lives in `contracts-snapshot/`; see AGENTS.md.
 | `packages/trellis-rag` | the RAG seams: `DocumentSource`, `Chunker`, `Embedder`, `VectorStore`, `Retriever`, with in-memory implementations so it runs and is testable with no external service |
 | `packages/trellis-cli` | the `trellis` command line |
 | `apps/notification-stats` | the sample worker: consumes `notification.published`, counts it exactly once |
+| `apps/transcript-readings` | the `transcript-readings` worker: furigana, pinyin and zhuyin for Japanese and Simplified Chinese transcripts |
 
 ## Quick start
 

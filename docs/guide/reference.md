@@ -48,6 +48,11 @@ that arrives after the event was acknowledged is logged as an error, not sent to
 With `control = "local"` the worker follows `[worker] sources` and the environment's keys instead,
 with no cap: a dry run on a developer's machine, never a deployment.
 
+The transcript-readings worker needs no key and no setting of its own. It reads captions and sends
+back their readings with the backend user's `video-transcript:record` permission, and computes them
+inside the worker: no text goes to an outside service. Its image carries the Japanese dictionary
+(build with `WORKER_PACKAGE=trellis-transcript-readings`, `WORKER_NAME=transcript-readings`).
+
 The health server runs for every long-running worker (not for `--input` runs, and with `--config`
 only when `[health] enabled = true`). `trellis worker health <name>` exits 0 only when
 `/health/ready` is 200: the poll loop is alive (heartbeat younger than `max.poll.interval.ms`), the

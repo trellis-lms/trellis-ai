@@ -7,11 +7,13 @@ from urllib.parse import quote
 from trellis_sdk.generated.endpoints.http_names import HttpMethod
 from trellis_sdk.generated.endpoints.paths import VideoTranscriptPaths
 from trellis_sdk.generated.models.video_transcript import (
+    RecordReadingResultRequest,
     RecordTranscriptResultRequest,
     RecordTranslationResultRequest,
     RequestTranscriptRequest,
     RequestTranslationRequest,
     SaveTranslationRequest,
+    TranscriptReadingView,
     TranscriptView,
     TranslationRequestView,
     TranslationView,
@@ -40,6 +42,32 @@ class VideoTranscriptResource:
             HttpMethod.GET, VideoTranscriptPaths.GET_TRANSCRIPT.format(id=quote(str(id), safe=""))
         )
         return TranscriptView.model_validate_json(response.content)
+
+    def get_readings(self, id: str) -> TranscriptReadingView:
+        """``GET /api/video-transcripts/{id}/readings``."""
+        response = self._http.request(
+            HttpMethod.GET, VideoTranscriptPaths.GET_READINGS.format(id=quote(str(id), safe=""))
+        )
+        return TranscriptReadingView.model_validate_json(response.content)
+
+    def request_readings(self, id: str) -> TranscriptReadingView:
+        """``POST /api/video-transcripts/{id}/readings``."""
+        response = self._http.request(
+            HttpMethod.POST,
+            VideoTranscriptPaths.REQUEST_READINGS.format(id=quote(str(id), safe="")),
+        )
+        return TranscriptReadingView.model_validate_json(response.content)
+
+    def record_reading_result(
+        self, id: str, body: RecordReadingResultRequest
+    ) -> TranscriptReadingView:
+        """``PUT /api/video-transcripts/{id}/readings/result``."""
+        response = self._http.request(
+            HttpMethod.PUT,
+            VideoTranscriptPaths.RECORD_READING_RESULT.format(id=quote(str(id), safe="")),
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return TranscriptReadingView.model_validate_json(response.content)
 
     def record_result(self, id: str, body: RecordTranscriptResultRequest) -> TranscriptView:
         """``PUT /api/video-transcripts/{id}/result``."""
