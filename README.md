@@ -134,8 +134,8 @@ read the vectors in `contracts/testdata/backoff.json`, so the two cannot drift a
 
 ## Quality gate
 
-Run this before opening a pull request; [GitHub CI](.github/workflows/ci.yml) runs the same.
-See [CI setup](docs/ci.md) for the manual `run_tests` switch and required checks.
+Run this before opening a pull request; [GitHub CI](.github/workflows/ci.yml) runs the same on `main`.
+See [CI setup](docs/ci.md) for the manual `run_tests` switch.
 
 ```bash
 uv lock --check

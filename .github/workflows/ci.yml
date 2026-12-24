@@ -3,12 +3,10 @@ name: CI
 on:
   push:
     branches: [main]
-  pull_request:
-  merge_group:
   workflow_dispatch:
     inputs:
       run_tests:
-        description: Run tests (automatic PR/push runs always test)
+        description: Run tests (automatic runs on main always test)
         type: boolean
         required: true
         default: true

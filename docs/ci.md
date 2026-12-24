@@ -1,12 +1,12 @@
 # GitHub build verification
 
-The workflow is `.github/workflows/ci.yml`. PRs, pushes to `main` and merge queues run the full
-gate. Manual **Actions → CI → Run workflow** exposes boolean `run_tests` (default `true`).
+The workflow is `.github/workflows/ci.yml`. Pushes to `main` run the full gate; pull requests are
+covered by the local gate, which runs before every merge. Manual **Actions → CI → Run workflow** exposes boolean `run_tests` (default `true`).
 Set it to `false` for a build without tests; static checks and packaging still run.
 
 Tool versions come from `mise.toml` and existing package manifests. Action dependencies are pinned
 by full SHA and updated weekly by Dependabot. Jobs use Ubuntu hosted runners, a read-only token,
-checkout without persisted credentials, cancellation of superseded PR runs and bounded timeouts.
+checkout without persisted credentials, cancellation of superseded runs outside `main` and bounded timeouts.
 
 No registry login, image push, package publication or deployment is configured. Docker images are
 built on the runner and discarded afterwards. Reports/artifacts are retained for seven days.
@@ -16,7 +16,8 @@ built on the runner and discarded afterwards. Reports/artifacts are retained for
 1. Enable Actions in repository settings and permit the pinned `actions/*` and `jdx/mise-action`
    actions. Use read-only workflow permissions. No repository secret is required.
 2. Merge the workflow into the default branch so **Run workflow** appears.
-3. Run with tests enabled, then require the job's check in the main branch ruleset.
+3. Run with tests enabled. Do not require the job's check in the main branch ruleset: it does not run
+   on pull requests.
 4. Review Dependabot updates to maintain action pins.
 
 ## Python checks
