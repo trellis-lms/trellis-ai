@@ -25,7 +25,7 @@ class FailureCode(StrEnum):
     EMBED_DISABLED = "EMBED_DISABLED"
 
 
-class Outcome(StrEnum):
+class Outcome1(StrEnum):
     READY = "READY"
     FAILED = "FAILED"
 
@@ -80,7 +80,7 @@ class SegmentRequest(BaseModel):
     text: str
 
 
-class Kind4(StrEnum):
+class Kind6(StrEnum):
     MANUAL = "MANUAL"
     GENERATED = "GENERATED"
 
@@ -90,7 +90,7 @@ class Track(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    kind: Kind4
+    kind: Kind6
     source_language: Annotated[str, Field(alias="sourceLanguage")]
 
 
@@ -99,7 +99,7 @@ class TrackRequest(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    kind: Kind4
+    kind: Kind6
     source_language: Annotated[str, Field(alias="sourceLanguage")]
 
 
@@ -116,7 +116,7 @@ class FailureCode2(StrEnum):
     EMBED_DISABLED = "EMBED_DISABLED"
 
 
-class Status6(StrEnum):
+class Status7(StrEnum):
     PENDING = "PENDING"
     READY = "READY"
     FAILED = "FAILED"
@@ -134,7 +134,7 @@ class TranslationRequestView(BaseModel):
         populate_by_name=True,
     )
     failure_code: Annotated[FailureCode3 | None, Field(alias="failureCode")] = None
-    status: Status6
+    status: Status7
     target_language: Annotated[str, Field(alias="targetLanguage")]
     transcript_id: Annotated[str, Field(alias="transcriptId")]
 
@@ -177,7 +177,7 @@ class RecordTranscriptResultRequest(BaseModel):
     attempt: int | None = None
     available_languages: Annotated[list[str] | None, Field(alias="availableLanguages")] = None
     failure_code: Annotated[FailureCode | None, Field(alias="failureCode")] = None
-    outcome: Outcome
+    outcome: Outcome1
     segments: list[SegmentRequest] | None = None
     source: Source | None = None
     sources_changed_at: Annotated[AwareDatetime | None, Field(alias="sourcesChangedAt")] = None
@@ -192,7 +192,7 @@ class RecordTranslationResultRequest(BaseModel):
         populate_by_name=True,
     )
     failure_code: Annotated[FailureCode1 | None, Field(alias="failureCode")] = None
-    outcome: Outcome
+    outcome: Outcome1
     segments: list[SegmentRequest] | None = None
 
 
@@ -218,7 +218,7 @@ class TranscriptView(BaseModel):
     language: str
     requested_at: Annotated[AwareDatetime, Field(alias="requestedAt")]
     segments: list[Segment]
-    status: Status6
+    status: Status7
     track: Track | None = None
     translate_to: Annotated[str | None, Field(alias="translateTo")] = None
     translation: list[Segment]
