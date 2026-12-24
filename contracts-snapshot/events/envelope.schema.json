@@ -22,9 +22,9 @@
       "format": "uuid"
     },
     "eventType": {
-      "description": "<noun>.<past_verb>, e.g. notification.published. Also the logical topic name.",
+      "description": "<noun>.<past_verb>, e.g. notification.published. A segment may join words with a hyphen, as in notification.inbox-delivery.requested. Also the logical topic name.",
       "type": "string",
-      "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+      "pattern": "^[a-z][a-z0-9_]*(-[a-z0-9_]+)*(\\.[a-z][a-z0-9_]*(-[a-z0-9_]+)*)+$"
     },
     "eventVersion": {
       "description": "Payload schema major version. Additive changes keep the version; breaking changes bump it and publish both versions during migration.",
