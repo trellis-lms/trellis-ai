@@ -36,6 +36,7 @@ class SecurityEventResource:
             "COURSE_ACCESS",
             "NOTIFICATION_ACCESS",
             "QUESTION_SET_ACCESS",
+            "CLASS_ACCESS",
             "VIDEO_TRANSCRIPT_ACCESS",
             "AUTHENTICATE",
             "REFRESH_REPLAY",

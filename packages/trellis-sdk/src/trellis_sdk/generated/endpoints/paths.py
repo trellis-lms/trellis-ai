@@ -60,6 +60,28 @@ class CaptionSourcePaths:
     RESERVE_CAPTION_CALL: Final = "/api/video-caption-sources/{source}/reservations"
 
 
+class ClassPaths:
+    """Paths of the ``class`` operations."""
+
+    LIST_CLASSES: Final = "/api/classes"
+    CREATE_CLASS: Final = "/api/classes"
+    GET_TEACHING_CLASS: Final = "/api/classes/{id}"
+    EDIT_CLASS: Final = "/api/classes/{id}"
+    ARCHIVE_CLASS: Final = "/api/classes/{id}/archive"
+    LIST_INVITES: Final = "/api/classes/{id}/invites"
+    CREATE_INVITE: Final = "/api/classes/{id}/invites"
+    REVOKE_INVITE: Final = "/api/classes/{id}/invites/{inviteId}"
+    LIST_MEMBERS: Final = "/api/classes/{id}/members"
+    REMOVE_MEMBER: Final = "/api/classes/{id}/members/{studentId}"
+    RESTORE_CLASS: Final = "/api/classes/{id}/restore"
+
+
+class ClassInvitePaths:
+    """Paths of the ``class-invite`` operations."""
+
+    ACCEPT_INVITE: Final = "/api/class-invites/accept"
+
+
 class CoursePaths:
     """Paths of the ``course`` operations."""
 
@@ -94,10 +116,25 @@ class MaintenancePaths:
     UPDATE_MAINTENANCE: Final = "/api/platform/maintenance"
 
 
+class MediaPaths:
+    """Paths of the ``media`` operations."""
+
+    REQUEST_MEDIA_UPLOAD: Final = "/api/media/uploads"
+    COMPLETE_MEDIA_UPLOAD: Final = "/api/media/uploads/{id}/complete"
+    GET_MEDIA_URL: Final = "/api/media/{id}/url"
+
+
 class MyCapabilitiesPaths:
     """Paths of the ``my-capabilities`` operations."""
 
     GET_MY_CAPABILITIES: Final = "/api/me/capabilities"
+
+
+class MyClassPaths:
+    """Paths of the ``my-class`` operations."""
+
+    LIST_MY_CLASSES: Final = "/api/me/classes"
+    GET_MY_CLASS: Final = "/api/me/classes/{id}"
 
 
 class NotificationPaths:
@@ -163,6 +200,54 @@ class QuestionSetPaths:
     COPY_QUESTIONS: Final = "/api/question-sets/{id}/question-copies"
     LIST_QUESTION_SET_REVISIONS: Final = "/api/question-sets/{id}/revisions"
     GET_QUESTION_SET_REVISION: Final = "/api/question-sets/{id}/revisions/{number}"
+
+
+class ReviewCardPaths:
+    """Paths of the ``review-card`` operations."""
+
+    LIST_REVIEW_CARDS: Final = "/api/review/cards"
+    APPLY_CARD_ACTION: Final = "/api/review/cards/actions"
+    SET_CARD_TOPIC: Final = "/api/review/cards/topic"
+    REVIEW_CARD_TOTALS: Final = "/api/review/cards/totals"
+    GET_REVIEW_CARD: Final = "/api/review/cards/{id}"
+    UPDATE_REVIEW_CARD: Final = "/api/review/cards/{id}"
+
+
+class ReviewOverviewPaths:
+    """Paths of the ``review-overview`` operations."""
+
+    LIST_REVIEW_DAYS: Final = "/api/review/days"
+    LIST_REVIEW_DAY_ANSWERS: Final = "/api/review/days/{date}/answers"
+    LIST_REVIEW_DAY_DUE_CARDS: Final = "/api/review/days/{date}/due"
+    LIST_REVIEW_DECKS: Final = "/api/review/decks"
+    REVIEW_FORECAST: Final = "/api/review/forecast"
+    GET_REVIEW_PROGRESS: Final = "/api/review/progress"
+    LIST_REVIEW_TOPICS: Final = "/api/review/topics"
+
+
+class ReviewSavingPaths:
+    """Paths of the ``review-saving`` operations."""
+
+    REMOVE_WORD_SOURCE: Final = "/api/review/cards/{cardId}/sources/{sourceId}"
+    SAVE_SENTENCE: Final = "/api/review/sentences"
+    REMOVE_SENTENCE: Final = "/api/review/sentences/{cardId}"
+    SAVED_IN_VIDEO: Final = "/api/review/videos/{videoId}/saved"
+    SAVE_WORD: Final = "/api/review/words"
+
+
+class ReviewSettingsPaths:
+    """Paths of the ``review-settings`` operations."""
+
+    GET_REVIEW_SETTINGS: Final = "/api/review/settings"
+    UPDATE_REVIEW_SETTINGS: Final = "/api/review/settings"
+
+
+class ReviewStudyPaths:
+    """Paths of the ``review-study`` operations."""
+
+    ANSWER_REVIEW_CARD: Final = "/api/review/answers"
+    UNDO_REVIEW_ANSWER: Final = "/api/review/answers/{clientReviewId}/undo"
+    REVIEW_QUEUE: Final = "/api/review/queue"
 
 
 class RoleGrantPaths:

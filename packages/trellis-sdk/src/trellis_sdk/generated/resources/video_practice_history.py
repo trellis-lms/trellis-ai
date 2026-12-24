@@ -24,7 +24,7 @@ class VideoPracticeHistoryResource:
         self,
         *,
         video_id: str | None = None,
-        kind: Literal["FILL_BLANK", "DICTATION", "SHADOWING"] | None = None,
+        kind: Literal["FILL_BLANK", "DICTATION", "SHADOWING", "LISTEN_REPEAT"] | None = None,
         first: int | None = None,
         after: str | None = None,
     ) -> PracticeHistoryPage:

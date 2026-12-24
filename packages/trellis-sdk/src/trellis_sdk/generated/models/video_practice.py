@@ -4,11 +4,61 @@
 
 from __future__ import annotations
 
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from trellis_sdk.generated.models.common import Kind2
+from trellis_sdk.generated.models.common import Kind4
+
+
+class Outcome(StrEnum):
+    MISSED = "MISSED"
+    SHAKY = "SHAKY"
+    FINE = "FINE"
+
+
+class PracticeSentenceCardView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    card_id: Annotated[str, Field(alias="cardId")]
+    created: bool
+
+
+class Context(StrEnum):
+    SELF_STUDY = "SELF_STUDY"
+    REVIEW = "REVIEW"
+    LESSON = "LESSON"
+
+
+class SelfRating(StrEnum):
+    HARD = "HARD"
+    OK = "OK"
+    GOOD = "GOOD"
+
+
+class RecordPracticeAnswerRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    answers: list[str]
+    context: Context | None = None
+    correct_count: Annotated[int, Field(alias="correctCount")]
+    kind: Kind4
+    language: str
+    score: int
+    segment_end_ms: Annotated[int, Field(alias="segmentEndMs")]
+    segment_start_ms: Annotated[int, Field(alias="segmentStartMs")]
+    self_rating: Annotated[SelfRating | None, Field(alias="selfRating")] = None
+    sentence: str
+    total_count: Annotated[int, Field(alias="totalCount")]
+    transcript_id: Annotated[str | None, Field(alias="transcriptId")] = None
+    translation: str | None = None
+    video_id: Annotated[str, Field(alias="videoId")]
+    video_title: Annotated[str | None, Field(alias="videoTitle")] = None
 
 
 class PracticeAnswerView(BaseModel):
@@ -18,21 +68,5 @@ class PracticeAnswerView(BaseModel):
     )
     answered_at: Annotated[AwareDatetime, Field(alias="answeredAt")]
     id: str
-
-
-class RecordPracticeAnswerRequest(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    answers: list[str]
-    correct_count: Annotated[int, Field(alias="correctCount")]
-    kind: Kind2
-    language: str
-    score: int
-    segment_end_ms: Annotated[int, Field(alias="segmentEndMs")]
-    segment_start_ms: Annotated[int, Field(alias="segmentStartMs")]
-    sentence: str
-    total_count: Annotated[int, Field(alias="totalCount")]
-    transcript_id: Annotated[str | None, Field(alias="transcriptId")] = None
-    video_id: Annotated[str, Field(alias="videoId")]
+    outcome: Outcome
+    sentence_card: Annotated[PracticeSentenceCardView | None, Field(alias="sentenceCard")] = None

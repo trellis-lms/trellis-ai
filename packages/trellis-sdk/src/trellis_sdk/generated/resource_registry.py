@@ -10,11 +10,15 @@ from trellis_sdk.generated.resources.audit_event import AuditEventResource
 from trellis_sdk.generated.resources.audit_settings import AuditSettingsResource
 from trellis_sdk.generated.resources.auth import AuthResource
 from trellis_sdk.generated.resources.caption_source import CaptionSourceResource
+from trellis_sdk.generated.resources.class_ import ClassResource
+from trellis_sdk.generated.resources.class_invite import ClassInviteResource
 from trellis_sdk.generated.resources.course import CourseResource
 from trellis_sdk.generated.resources.inbox import InboxResource
 from trellis_sdk.generated.resources.learner_course import LearnerCourseResource
 from trellis_sdk.generated.resources.maintenance import MaintenanceResource
+from trellis_sdk.generated.resources.media import MediaResource
 from trellis_sdk.generated.resources.my_capabilities import MyCapabilitiesResource
+from trellis_sdk.generated.resources.my_class import MyClassResource
 from trellis_sdk.generated.resources.notification import NotificationResource
 from trellis_sdk.generated.resources.ops import OpsResource
 from trellis_sdk.generated.resources.permission import PermissionResource
@@ -22,6 +26,11 @@ from trellis_sdk.generated.resources.preview import PreviewResource
 from trellis_sdk.generated.resources.question import QuestionResource
 from trellis_sdk.generated.resources.question_bank import QuestionBankResource
 from trellis_sdk.generated.resources.question_set import QuestionSetResource
+from trellis_sdk.generated.resources.review_card import ReviewCardResource
+from trellis_sdk.generated.resources.review_overview import ReviewOverviewResource
+from trellis_sdk.generated.resources.review_saving import ReviewSavingResource
+from trellis_sdk.generated.resources.review_settings import ReviewSettingsResource
+from trellis_sdk.generated.resources.review_study import ReviewStudyResource
 from trellis_sdk.generated.resources.role_grant import RoleGrantResource
 from trellis_sdk.generated.resources.security_event import SecurityEventResource
 from trellis_sdk.generated.resources.user_admin import UserAdminResource
@@ -63,6 +72,14 @@ class GeneratedResources:
         return CaptionSourceResource(self.http)
 
     @cached_property
+    def class_(self) -> ClassResource:
+        return ClassResource(self.http)
+
+    @cached_property
+    def class_invite(self) -> ClassInviteResource:
+        return ClassInviteResource(self.http)
+
+    @cached_property
     def course(self) -> CourseResource:
         return CourseResource(self.http)
 
@@ -79,8 +96,16 @@ class GeneratedResources:
         return MaintenanceResource(self.http)
 
     @cached_property
+    def media(self) -> MediaResource:
+        return MediaResource(self.http)
+
+    @cached_property
     def my_capabilities(self) -> MyCapabilitiesResource:
         return MyCapabilitiesResource(self.http)
+
+    @cached_property
+    def my_class(self) -> MyClassResource:
+        return MyClassResource(self.http)
 
     @cached_property
     def notification(self) -> NotificationResource:
@@ -109,6 +134,26 @@ class GeneratedResources:
     @cached_property
     def question_set(self) -> QuestionSetResource:
         return QuestionSetResource(self.http)
+
+    @cached_property
+    def review_card(self) -> ReviewCardResource:
+        return ReviewCardResource(self.http)
+
+    @cached_property
+    def review_overview(self) -> ReviewOverviewResource:
+        return ReviewOverviewResource(self.http)
+
+    @cached_property
+    def review_saving(self) -> ReviewSavingResource:
+        return ReviewSavingResource(self.http)
+
+    @cached_property
+    def review_settings(self) -> ReviewSettingsResource:
+        return ReviewSettingsResource(self.http)
+
+    @cached_property
+    def review_study(self) -> ReviewStudyResource:
+        return ReviewStudyResource(self.http)
 
     @cached_property
     def role_grant(self) -> RoleGrantResource:

@@ -14,8 +14,6 @@ class UpdateVideoLearnerSettingsRequest(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    daily_new_limit: Annotated[int, Field(alias="dailyNewLimit")]
-    daily_review_limit: Annotated[int, Field(alias="dailyReviewLimit")]
     time_zone: Annotated[str, Field(alias="timeZone")]
 
 
@@ -24,7 +22,5 @@ class VideoLearnerView(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    daily_new_limit: Annotated[int, Field(alias="dailyNewLimit")]
-    daily_review_limit: Annotated[int, Field(alias="dailyReviewLimit")]
     learner_id: Annotated[str, Field(alias="learnerId")]
     time_zone: Annotated[str, Field(alias="timeZone")]
