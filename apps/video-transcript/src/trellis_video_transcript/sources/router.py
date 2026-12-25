@@ -11,6 +11,8 @@ ends there, without a second paid call, and the backend lets a learner ask again
 refused key does not count, because saving a key already asks again.
 
 Every call is reserved with the ledger first and settled after it.
+
+Delivered captions are joined into whole sentences here, the one place every source passes through.
 """
 
 import threading
@@ -35,6 +37,11 @@ from trellis_video_transcript.sources.ledger import (
     CallOutcome,
     NoLedger,
     Reservation,
+)
+from trellis_video_transcript.sources.segments import (
+    apply_groups,
+    join_sentences,
+    split_at_sentence_ends,
 )
 
 _log = get_logger(__name__)
@@ -126,7 +133,10 @@ class CaptionSourceRouter:
         catalog: SourceCatalog,
         ledger: CallLedger | None = None,
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
+        *,
+        whole_sentences: bool = True,
     ) -> None:
+        self._whole_sentences = whole_sentences
         self._catalog = catalog
         self._ledger = ledger or NoLedger()
         self._now = now
@@ -207,6 +217,8 @@ class CaptionSourceRouter:
                 )
             else:
                 self._settle(routed, reservation, CallOutcome.SUCCEEDED, started)
+                if self._whole_sentences:
+                    captions = _joined(captions, request)
                 _log.info(
                     "captions fetched",
                     video_id=request.video_id,
@@ -274,6 +286,36 @@ class CaptionSourceRouter:
             self._ledger.rest(
                 routed.name, now + min(error.rest, _MAX_REPORTED_REST), routed.revision
             )
+
+
+def _joined(captions: Captions, request: TranscriptRequest) -> Captions:
+    """The captions with whole sentences. A translation follows the source's grouping only when its
+    lines are the source's lines; otherwise it is dropped, and the backend can translate again."""
+    lines = captions.segments
+    translation = captions.translation
+    if translation is not None and [line.start_ms for line in translation] != [
+        line.start_ms for line in lines
+    ]:
+        _log.warning(
+            "translation dropped, its lines do not match the captions", video_id=request.video_id
+        )
+        translation = None
+    if translation is None:
+        # A translation cannot be cut at the same places, so only captions without one are.
+        lines = split_at_sentence_ends(lines)
+    groups = join_sentences(lines, captions.source_language)
+    segments = apply_groups(lines, groups, captions.source_language)
+    if translation is not None:
+        # Only as many groups as the source kept, so the two stay line for line.
+        translation = apply_groups(
+            translation, groups[: len(segments)], request.translate_to or captions.source_language
+        )
+        # The backend holds the two to one timeline, and only the source's ends are clipped.
+        translation = tuple(
+            replace(line, end_ms=original.end_ms)
+            for line, original in zip(translation, segments, strict=False)
+        )
+    return replace(captions, segments=segments, translation=translation)
 
 
 def _most_telling(codes: Sequence[FailureCode]) -> FailureCode:

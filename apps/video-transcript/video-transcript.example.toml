@@ -38,6 +38,8 @@ bootstrap_servers = "${TRELLIS_KAFKA_BOOTSTRAP_SERVERS}"
 # proxy_url = "${TRELLIS_YOUTUBE_PROXY_URL}"   # optional residential proxy; a secret
 request_timeout_s = 15.0
 max_segments = 5000
+# Caption lines are joined into whole sentences before they are reported.
+# join_sentences = true   # the default
 
 [health]
 enabled = true

@@ -86,9 +86,16 @@ class VideoTranscriptWorker(WorkerDefinition):
     def _router(config: VideoTranscriptConfig, client: TrellisClient) -> CaptionSourceRouter:
         if config.control is ControlMode.LOCAL:
             _log.warning("caption sources follow the local file: no cap applies, for dry runs only")
-            return CaptionSourceRouter(build_local_catalog(config, get_settings()))
+            return CaptionSourceRouter(
+                build_local_catalog(config, get_settings()),
+                whole_sentences=config.join_sentences,
+            )
         ledger = BackendLedger(client.caption_source)
-        return CaptionSourceRouter(PolicyCatalog(client.caption_source, config), ledger)
+        return CaptionSourceRouter(
+            PolicyCatalog(client.caption_source, config),
+            ledger,
+            whole_sentences=config.join_sentences,
+        )
 
     @staticmethod
     def _action[TxT](
