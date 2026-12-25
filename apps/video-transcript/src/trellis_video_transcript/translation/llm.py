@@ -1,10 +1,19 @@
 """Line translation through Pydantic AI: structured output, validation retries, one class for every vendor."""
 
+import math
 from collections.abc import Mapping, Sequence
+from typing import Self
 
 import anthropic
 import openai
-from pydantic import BaseModel, ConfigDict, SecretStr
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    ModelWrapValidatorHandler,
+    SecretStr,
+    ValidationError,
+    model_validator,
+)
 from pydantic_ai import Agent, ModelRetry, RunContext
 from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError, UnexpectedModelBehavior
 from pydantic_ai.models.anthropic import AnthropicModel
@@ -19,9 +28,13 @@ from trellis_core.logs import get_logger
 from trellis_video_transcript.translation.config import VideoTranslationConfig
 from trellis_video_transcript.translation.constants import (
     AUTH_STATUS_CODES,
+    DEFAULT_BATCH_SIZE,
+    MAX_MEANING_CHARS,
+    MAX_WORD_CHARS,
     OUTPUT_RETRIES,
     QUOTA_STATUS_CODES,
     SERVER_ERROR_STATUS_FLOOR,
+    WORDS_PER_DEFAULT_BATCH,
     LlmProvider,
 )
 from trellis_video_transcript.translation.errors import (
@@ -29,8 +42,16 @@ from trellis_video_transcript.translation.errors import (
     ProviderUnavailableError,
     TranslationRefusedError,
 )
-from trellis_video_transcript.translation.model import TranslationFailureCode
-from trellis_video_transcript.translation.prompt import SYSTEM_PROMPT, build_prompt
+from trellis_video_transcript.translation.model import (
+    TranslatedBatch,
+    TranslationFailureCode,
+    WordMeaning,
+)
+from trellis_video_transcript.translation.prompt import (
+    SYSTEM_PROMPT,
+    WORDS_SYSTEM_PROMPT,
+    build_prompt,
+)
 
 _log = get_logger(__name__)
 
@@ -43,11 +64,29 @@ class TranslatedLine(BaseModel):
     text: str
 
 
+class AnsweredWord(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    word: str
+    meaning: str
+    line: int
+
+    @model_validator(mode="wrap")
+    @classmethod
+    def _blank_when_malformed(cls, data: object, handler: ModelWrapValidatorHandler[Self]) -> Self:
+        # A bad word must not cost a retry of the translations: it becomes an entry that the
+        # filter drops and counts.
+        try:
+            return handler(data)
+        except ValidationError:
+            return cls(word="", meaning="", line=-1)
+
+
 class TranslationAnswer(BaseModel):
-    """What the model must return: one translation per numbered line."""
+    """What the model must return: one translation per numbered line, and optionally words."""
 
     model_config = ConfigDict(extra="ignore")
     translations: list[TranslatedLine]
+    words: list[AnsweredWord] | None = None
 
 
 def build_model(
@@ -70,15 +109,22 @@ def build_model(
 
 class PydanticAiTranslator:
     def __init__(
-        self, provider: LlmProvider, model: LlmModel, *, max_output_tokens: int, timeout_s: float
+        self,
+        provider: LlmProvider,
+        model: LlmModel,
+        *,
+        max_output_tokens: int,
+        timeout_s: float,
+        word_meanings: bool = False,
     ) -> None:
         self.provider = provider
+        self._word_meanings = word_meanings
         self.model_name = model.model_name
         self._agent = Agent(
             model,
             deps_type=int,
             output_type=TranslationAnswer,
-            system_prompt=SYSTEM_PROMPT,
+            system_prompt=WORDS_SYSTEM_PROMPT if word_meanings else SYSTEM_PROMPT,
             retries=OUTPUT_RETRIES,
             model_settings=ModelSettings(max_tokens=max_output_tokens, timeout=timeout_s),
         )
@@ -96,8 +142,11 @@ class PydanticAiTranslator:
         context: Sequence[str],
         source_language: str,
         target_language: str,
-    ) -> list[str]:
-        prompt = build_prompt(lines, context, source_language, target_language)
+    ) -> TranslatedBatch:
+        word_limit = _word_limit(len(lines)) if self._word_meanings else 0
+        prompt = build_prompt(
+            lines, context, source_language, target_language, word_limit=word_limit
+        )
         try:
             result = self._agent.run_sync(prompt, deps=len(lines))
         except ModelHTTPError as exc:
@@ -109,7 +158,34 @@ class PydanticAiTranslator:
             # The validation retries ran out: the pipeline splits the batch.
             raise ValueError("the model did not return one translation per line") from exc
         by_index = {item.index: item.text for item in result.output.translations}
-        return [by_index[index].strip() for index in range(len(lines))]
+        return TranslatedBatch(
+            tuple(by_index[index].strip() for index in range(len(lines))),
+            _usable_words(result.output.words or [], lines, word_limit),
+        )
+
+
+def _word_limit(line_count: int) -> int:
+    return math.ceil(line_count * WORDS_PER_DEFAULT_BATCH / DEFAULT_BATCH_SIZE)
+
+
+def _usable_words(
+    answered: Sequence[AnsweredWord], lines: Sequence[str], limit: int
+) -> tuple[WordMeaning, ...]:
+    if not limit:
+        return ()
+    usable: list[WordMeaning] = []
+    for entry in answered:
+        word, meaning = entry.word.strip(), entry.meaning.strip()
+        if (
+            0 <= entry.line < len(lines)
+            and 0 < len(word) <= MAX_WORD_CHARS
+            and word.casefold() in lines[entry.line].casefold()
+            and 0 < len(meaning) <= MAX_MEANING_CHARS
+        ):
+            usable.append(WordMeaning(word, meaning, entry.line))
+    if len(usable) < len(answered):
+        _log.warning("dropped invalid word entries", dropped=len(answered) - len(usable))
+    return tuple(usable[:limit])
 
 
 def _one_per_line(ctx: RunContext[int], answer: TranslationAnswer) -> TranslationAnswer:
@@ -151,7 +227,7 @@ class FailoverTranslator:
         context: Sequence[str],
         source_language: str,
         target_language: str,
-    ) -> list[str]:
+    ) -> TranslatedBatch:
         last: ProviderQuotaError | None = None
         for translator in self._translators:
             try:
@@ -182,6 +258,7 @@ def select_translator(
             build_model(provider, config.model_for(provider), key, config.request_timeout_s),
             max_output_tokens=config.max_output_tokens,
             timeout_s=config.request_timeout_s,
+            word_meanings=config.word_meanings,
         )
         for provider in dict.fromkeys(config.providers)
         if (key := keys.get(provider)) is not None

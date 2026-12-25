@@ -34,6 +34,7 @@ class TranslateTranscript[TxT]:
         *,
         batch_size: int,
         max_attempts: int,
+        word_meanings: bool = False,
     ) -> None:
         self._inbox = inbox
         self._transcripts = transcripts
@@ -42,6 +43,7 @@ class TranslateTranscript[TxT]:
         self._report = report
         self._batch_size = batch_size
         self._max_attempts = max_attempts
+        self._word_meanings = word_meanings
 
     def act(self, event: InboundEvent) -> None:
         payload = event.payload
@@ -96,7 +98,12 @@ class TranslateTranscript[TxT]:
         except TranslationRefusedError as refused:
             _log.error("translation refused", failure_code=refused.code.value, reason=str(refused))
             return TranslationResult.failed(refused.code)
-        return TranslationResult(TranslationOutcome.READY, lines=translated)
+        return TranslationResult(
+            TranslationOutcome.READY,
+            lines=translated.lines,
+            words=translated.words,
+            include_words=self._word_meanings,
+        )
 
     def _deliver(self, job: TranslationJob, result: TranslationResult) -> None:
         try:
