@@ -359,6 +359,7 @@ class ReviewCardPaths:
     REVIEW_CARD_TOTALS: Final = "/api/review/cards/totals"
     GET_REVIEW_CARD: Final = "/api/review/cards/{id}"
     UPDATE_REVIEW_CARD: Final = "/api/review/cards/{id}"
+    RECORD_WORD_TOPIC: Final = "/api/review/cards/{id}/topic-result"
 
 
 class ReviewOverviewPaths:

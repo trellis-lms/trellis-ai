@@ -16,6 +16,7 @@ dependencies = [
     "trellis-notification-stats",
     "trellis-transcript-readings",
     "trellis-video-transcript",
+    "trellis-word-topics",
 ]
 # Published contracts (decision T22). Backend CI generates the pydantic event models and the
 # OpenAPI client; a future publishing workflow will select a registry. This repo pins a version
@@ -55,6 +56,7 @@ trellis-cli = { workspace = true }
 trellis-notification-stats = { workspace = true }
 trellis-transcript-readings = { workspace = true }
 trellis-video-transcript = { workspace = true }
+trellis-word-topics = { workspace = true }
 
 # ---------------------------------------------------------------------------------------------
 # Ruff: lint + format. Conventions that matter are lint errors, not review comments.
@@ -128,7 +130,7 @@ quote-style = "double"
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
-mypy_path = "$MYPY_CONFIG_FILE_DIR/packages/trellis-core/src:$MYPY_CONFIG_FILE_DIR/packages/trellis-events/src:$MYPY_CONFIG_FILE_DIR/packages/trellis-sdk/src:$MYPY_CONFIG_FILE_DIR/packages/trellis-cli/src:$MYPY_CONFIG_FILE_DIR/packages/trellis-rag/src:$MYPY_CONFIG_FILE_DIR/apps/notification-stats/src:$MYPY_CONFIG_FILE_DIR/apps/transcript-readings/src:$MYPY_CONFIG_FILE_DIR/apps/video-transcript/src"
+mypy_path = "$MYPY_CONFIG_FILE_DIR/packages/trellis-core/src:$MYPY_CONFIG_FILE_DIR/packages/trellis-events/src:$MYPY_CONFIG_FILE_DIR/packages/trellis-sdk/src:$MYPY_CONFIG_FILE_DIR/packages/trellis-cli/src:$MYPY_CONFIG_FILE_DIR/packages/trellis-rag/src:$MYPY_CONFIG_FILE_DIR/apps/notification-stats/src:$MYPY_CONFIG_FILE_DIR/apps/transcript-readings/src:$MYPY_CONFIG_FILE_DIR/apps/video-transcript/src:$MYPY_CONFIG_FILE_DIR/apps/word-topics/src"
 files = ["packages/*/src", "apps/*/src", "tests"]
 explicit_package_bases = true
 disallow_any_explicit = true
@@ -167,7 +169,7 @@ filterwarnings = ["error"]
 xfail_strict = true
 
 [tool.coverage.run]
-source_pkgs = ["trellis_core", "trellis_events", "trellis_sdk", "trellis_rag", "trellis_cli", "trellis_notification_stats", "trellis_transcript_readings", "trellis_video_transcript"]
+source_pkgs = ["trellis_core", "trellis_events", "trellis_sdk", "trellis_rag", "trellis_cli", "trellis_notification_stats", "trellis_transcript_readings", "trellis_video_transcript", "trellis_word_topics"]
 branch = true
 relative_files = true  # CI tools map paths relative to the repo root
 

@@ -38,6 +38,36 @@ class CardsChangedView(BaseModel):
     changed: int
 
 
+class Suggestion(StrEnum):
+    FEELINGS = "FEELINGS"
+    CHARACTER = "CHARACTER"
+    PEOPLE = "PEOPLE"
+    HOME = "HOME"
+    FOOD = "FOOD"
+    CLOTHES = "CLOTHES"
+    HEALTH = "HEALTH"
+    SCHOOL = "SCHOOL"
+    WORK = "WORK"
+    MONEY = "MONEY"
+    TRAVEL = "TRAVEL"
+    NATURE = "NATURE"
+    ANIMALS = "ANIMALS"
+    ARTS = "ARTS"
+    SPORTS = "SPORTS"
+    TECHNOLOGY = "TECHNOLOGY"
+    LAW = "LAW"
+    CULTURE = "CULTURE"
+
+
+class RecordWordTopicRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    suggestions: list[Suggestion]
+    topic: Topic | None = None
+
+
 class ReviewCardTotalsView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -91,6 +121,14 @@ class UpdateReviewCardRequest(BaseModel):
     )
     meaning: str
     note: str | None = None
+
+
+class WordTopicResultView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    applied: bool
 
 
 class ReviewCardDetailView(BaseModel):

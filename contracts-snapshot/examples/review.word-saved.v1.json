@@ -1,0 +1,20 @@
+{
+  "eventId": "01a1d97f-e500-7d85-a591-84b62830fb16",
+  "eventType": "review.word-saved",
+  "eventVersion": 1,
+  "aggregateType": "ReviewCard",
+  "aggregateId": "4001",
+  "occurredAt": "2026-12-25T10:00:00Z",
+  "producer": "trellis-backend",
+  "correlationId": "req-9a4b1c7f",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "payload": {
+    "cardId": "4001",
+    "language": "en",
+    "surface": "recipes",
+    "lemma": "recipe",
+    "meaning": "công thức nấu ăn",
+    "sentence": "These recipes come from my grandmother.",
+    "savedAt": "2026-12-25T10:00:00Z"
+  }
+}
