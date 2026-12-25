@@ -53,6 +53,13 @@ back their readings with the backend user's `video-transcript:record` permission
 inside the worker: no text goes to an outside service. Its image carries the Japanese dictionary
 (build with `WORKER_PACKAGE=trellis-transcript-readings`, `WORKER_NAME=transcript-readings`).
 
+The word-topics worker sorts a saved word with an embedding model that runs inside the worker on CPU:
+no text goes to an outside service. It reports with the backend user's `review-topic:record`
+permission. Install the model runtime with the `model` extra (build with
+`WORKER_PACKAGE=trellis-word-topics`, `WORKER_NAME=word-topics`, `WORKER_EXTRAS="kafka postgres model"`).
+The model (about 1.2 GB) is downloaded on first start: set `HF_HOME` to a folder that survives
+restarts, such as `/app/state/hf` in the image.
+
 The health server runs for every long-running worker (not for `--input` runs, and with `--config`
 only when `[health] enabled = true`). `trellis worker health <name>` exits 0 only when
 `/health/ready` is 200: the poll loop is alive (heartbeat younger than `max.poll.interval.ms`), the

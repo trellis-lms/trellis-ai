@@ -659,26 +659,6 @@ class ReadingsView(BaseModel):
     zhuyin: str | None = None
 
 
-class CardType(StrEnum):
-    WORD = "WORD"
-    SENTENCE = "SENTENCE"
-
-
-class PartOfSpeech(StrEnum):
-    NOUN = "NOUN"
-    VERB = "VERB"
-    ADJ = "ADJ"
-    ADV = "ADV"
-
-
-class State6(StrEnum):
-    NEW = "NEW"
-    LEARNING = "LEARNING"
-    REVIEW = "REVIEW"
-    RELEARNING = "RELEARNING"
-    SUSPENDED = "SUSPENDED"
-
-
 class Topic(StrEnum):
     FEELINGS = "FEELINGS"
     CHARACTER = "CHARACTER"
@@ -700,9 +680,50 @@ class Topic(StrEnum):
     CULTURE = "CULTURE"
 
 
+class CardType(StrEnum):
+    WORD = "WORD"
+    SENTENCE = "SENTENCE"
+
+
+class PartOfSpeech(StrEnum):
+    NOUN = "NOUN"
+    VERB = "VERB"
+    ADJ = "ADJ"
+    ADV = "ADV"
+
+
+class State6(StrEnum):
+    NEW = "NEW"
+    LEARNING = "LEARNING"
+    REVIEW = "REVIEW"
+    RELEARNING = "RELEARNING"
+    SUSPENDED = "SUSPENDED"
+
+
 class TopicChoice(StrEnum):
     AUTOMATIC = "AUTOMATIC"
     LEARNER = "LEARNER"
+
+
+class TopicSuggestion(StrEnum):
+    FEELINGS = "FEELINGS"
+    CHARACTER = "CHARACTER"
+    PEOPLE = "PEOPLE"
+    HOME = "HOME"
+    FOOD = "FOOD"
+    CLOTHES = "CLOTHES"
+    HEALTH = "HEALTH"
+    SCHOOL = "SCHOOL"
+    WORK = "WORK"
+    MONEY = "MONEY"
+    TRAVEL = "TRAVEL"
+    NATURE = "NATURE"
+    ANIMALS = "ANIMALS"
+    ARTS = "ARTS"
+    SPORTS = "SPORTS"
+    TECHNOLOGY = "TECHNOLOGY"
+    LAW = "LAW"
+    CULTURE = "CULTURE"
 
 
 class RichValue(RootModel[str | float | bool | list[int]]):
@@ -1159,6 +1180,7 @@ class ReviewCardView(BaseModel):
     surface: str
     topic: Topic | None = None
     topic_choice: Annotated[TopicChoice, Field(alias="topicChoice")]
+    topic_suggestions: Annotated[list[TopicSuggestion], Field(alias="topicSuggestions")]
     version: int
 
 

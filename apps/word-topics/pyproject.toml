@@ -1,0 +1,42 @@
+[project]
+name = "trellis-word-topics"
+version = "0.1.0"
+description = "Worker: sorts a saved word into a topic for review.word-saved v1 and reports it to the backend."
+requires-python = ">=3.12,<3.13"
+license = "Apache-2.0"
+dependencies = [
+    "trellis-core",
+    "trellis-events",
+    "trellis-sdk",
+]
+
+[project.optional-dependencies]
+# Image builds pick transports and the model runtime with WORKER_EXTRAS (Dockerfile), e.g.
+# "kafka postgres model".
+kafka = ["trellis-events[kafka]"]
+postgres = ["trellis-events[postgres]"]
+# Kept out of the default install: torch is large and nothing but a running worker needs it.
+model = [
+    # 5.x names the dtype argument used to load the model.
+    "sentence-transformers>=5,<7",
+    "torch>=2.8,<3",
+]
+
+[project.entry-points."trellis.workers"]
+word-topics = "trellis_word_topics.worker:WordTopicsWorker"
+
+[tool.uv.sources]
+trellis-core = { workspace = true }
+trellis-events = { workspace = true }
+trellis-sdk = { workspace = true }
+# The default Linux wheels bring CUDA libraries of several gigabytes; the worker runs on CPU.
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[build-system]
+requires = ["uv_build>=0.9,<0.14"]
+build-backend = "uv_build"

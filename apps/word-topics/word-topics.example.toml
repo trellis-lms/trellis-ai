@@ -1,0 +1,36 @@
+# Example config for `trellis worker run word-topics --config word-topics.example.toml`.
+# Containers usually need no file: without --config the same settings come from
+# TRELLIS_EVENTS_TRANSPORT, TRELLIS_KAFKA_BOOTSTRAP_SERVERS, TRELLIS_DATABASE_URL, TRELLIS_HEALTH_*,
+# and the backend credentials from TRELLIS_API_URL, TRELLIS_API_INTERNAL_KEY,
+# TRELLIS_API_DELEGATED_USER_ID (the worker never sends an Authorization header). Its user needs the
+# `review-topic:record` permission (role word-topic-worker).
+# ${VAR} is expanded from the environment; an unset variable stops the worker with exit 78.
+
+[pipeline]
+consumer_name = "word-topics"  # inbox key and Kafka group.id: never rename casually
+failure_mode = "CONTINUE"
+concurrency = 1
+
+[pipeline.retry]
+# A word whose attempts run out goes to the DLQ and stays without a topic.
+base_delay_ms = 2000
+max_delay_ms = 60000
+max_attempts = 4
+
+[transport]
+type = "kafka"
+bootstrap_servers = "${TRELLIS_KAFKA_BOOTSTRAP_SERVERS}"
+
+# Needs the `model` extra. The model (about 1.2 GB) is downloaded on first start into HF_HOME: keep
+# that folder between restarts.
+[worker]
+# model = "Qwen/Qwen3-Embedding-0.6B"
+# model_revision = "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3"
+# Smallest lead of the first topic over the second; below it the word gets no topic.
+# not_clear_margin = 0.07
+
+[health]
+enabled = true
+host = "127.0.0.1"
+port = 9465
+shutdown_grace_s = 0

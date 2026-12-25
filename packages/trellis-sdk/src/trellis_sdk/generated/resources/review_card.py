@@ -11,10 +11,12 @@ from trellis_sdk.generated.models.common import ReviewCardPage, ReviewCardView
 from trellis_sdk.generated.models.review_card import (
     ApplyCardActionRequest,
     CardsChangedView,
+    RecordWordTopicRequest,
     ReviewCardDetailView,
     ReviewCardTotalsView,
     SetCardTopicRequest,
     UpdateReviewCardRequest,
+    WordTopicResultView,
 )
 from trellis_sdk.http import TrellisHttpClient
 
@@ -109,3 +111,12 @@ class ReviewCardResource:
             json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
         )
         return ReviewCardView.model_validate_json(response.content)
+
+    def record_word_topic(self, id: str, body: RecordWordTopicRequest) -> WordTopicResultView:
+        """``PUT /api/review/cards/{id}/topic-result``."""
+        response = self._http.request(
+            HttpMethod.PUT,
+            ReviewCardPaths.RECORD_WORD_TOPIC.format(id=quote(str(id), safe="")),
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return WordTopicResultView.model_validate_json(response.content)
