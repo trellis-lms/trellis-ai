@@ -7,7 +7,13 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Annotated
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, RootModel
+
+
+class SelfRating(StrEnum):
+    HARD = "HARD"
+    OK = "OK"
+    GOOD = "GOOD"
 
 
 class Rating(StrEnum):
@@ -17,25 +23,130 @@ class Rating(StrEnum):
     EASY = "EASY"
 
 
+class Step(StrEnum):
+    WATCH = "WATCH"
+    SHADOW = "SHADOW"
+    DICTATION = "DICTATION"
+
+
+class AssignmentClassView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    archived: bool
+    id: str
+    name: str
+
+
+class Kind1(StrEnum):
+    EXAM = "EXAM"
+    VIDEO = "VIDEO"
+
+
+class LastHandInKind(StrEnum):
+    STUDENT = "STUDENT"
+    CLOCK = "CLOCK"
+    LEAVE_LIMIT = "LEAVE_LIMIT"
+    TEACHER_CLOSED = "TEACHER_CLOSED"
+
+
+class ResultStatus(StrEnum):
+    WAITING = "WAITING"
+    RELEASED = "RELEASED"
+
+
+class Status2(StrEnum):
+    UPCOMING = "UPCOMING"
+    TO_DO = "TO_DO"
+    IN_PROGRESS = "IN_PROGRESS"
+    HANDED_IN = "HANDED_IN"
+    MISSED = "MISSED"
+
+
+class AssignmentItem(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    attempts_used: Annotated[int | None, Field(alias="attemptsUsed")] = None
+    can_start: Annotated[bool | None, Field(alias="canStart")] = None
+    class_id: Annotated[str | None, Field(alias="classId")] = None
+    class_name: Annotated[str | None, Field(alias="className")] = None
+    closed_at: Annotated[AwareDatetime | None, Field(alias="closedAt")] = None
+    closes_at: Annotated[AwareDatetime | None, Field(alias="closesAt")] = None
+    due_at: Annotated[AwareDatetime | None, Field(alias="dueAt")] = None
+    id: str
+    kind: Kind1
+    last_hand_in_kind: Annotated[LastHandInKind | None, Field(alias="lastHandInKind")] = None
+    last_handed_in_at: Annotated[AwareDatetime | None, Field(alias="lastHandedInAt")] = None
+    last_handed_in_attempt_id: Annotated[str | None, Field(alias="lastHandedInAttemptId")] = None
+    late: bool | None = None
+    max_score: Annotated[float | None, Field(alias="maxScore")] = None
+    name: str
+    opens_at: Annotated[AwareDatetime | None, Field(alias="opensAt")] = None
+    published_at: Annotated[AwareDatetime | None, Field(alias="publishedAt")] = None
+    restricted: bool | None = None
+    result_attempt_id: Annotated[str | None, Field(alias="resultAttemptId")] = None
+    result_status: Annotated[ResultStatus | None, Field(alias="resultStatus")] = None
+    running_attempt_id: Annotated[str | None, Field(alias="runningAttemptId")] = None
+    score: float | None = None
+    status: Status2
+    title: str
+
+
+class Type2(StrEnum):
+    SINGLE_CHOICE = "SINGLE_CHOICE"
+    MULTIPLE_CHOICE = "MULTIPLE_CHOICE"
+    TRUE_FALSE = "TRUE_FALSE"
+    TRUE_FALSE_GROUP = "TRUE_FALSE_GROUP"
+    SHORT_ANSWER = "SHORT_ANSWER"
+    PAIR = "PAIR"
+    ORDERING = "ORDERING"
+    ESSAY = "ESSAY"
+
+
+class Kind2(StrEnum):
+    STUDENT = "STUDENT"
+    CLOCK = "CLOCK"
+    LEAVE_LIMIT = "LEAVE_LIMIT"
+    TEACHER_CLOSED = "TEACHER_CLOSED"
+
+
+class AttemptReceiptView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    answered_count: Annotated[int | None, Field(alias="answeredCount")] = None
+    attempt_id: Annotated[str, Field(alias="attemptId")]
+    handed_in_at: Annotated[AwareDatetime, Field(alias="handedInAt")]
+    kind: Kind2
+
+
+class HandInKind(StrEnum):
+    STUDENT = "STUDENT"
+    CLOCK = "CLOCK"
+    LEAVE_LIMIT = "LEAVE_LIMIT"
+    TEACHER_CLOSED = "TEACHER_CLOSED"
+
+
+class Status3(StrEnum):
+    WAITING = "WAITING"
+    RELEASED = "RELEASED"
+
+
+class State(StrEnum):
+    RUNNING = "RUNNING"
+    HANDED_IN = "HANDED_IN"
+
+
 class Source(StrEnum):
     YOUTUBE = "YOUTUBE"
     DAMI = "DAMI"
     SUPADATA = "SUPADATA"
     STREAMERS = "STREAMERS"
     DEAPI = "DEAPI"
-
-
-class CardSentenceView(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    end_ms: Annotated[int, Field(alias="endMs")]
-    spoken_in_video: Annotated[bool, Field(alias="spokenInVideo")]
-    start_ms: Annotated[int, Field(alias="startMs")]
-    transcript_id: Annotated[str | None, Field(alias="transcriptId")] = None
-    video_id: Annotated[str, Field(alias="videoId")]
-    video_title: Annotated[str, Field(alias="videoTitle")]
 
 
 class CardSourceView(BaseModel):
@@ -61,9 +172,10 @@ class ContentEntry(BaseModel):
     text: str | None = None
 
 
-class Kind1(StrEnum):
+class Kind4(StrEnum):
     OWN = "OWN"
     VIDEO = "VIDEO"
+    LESSON = "LESSON"
 
 
 class DeckRefView(BaseModel):
@@ -72,8 +184,385 @@ class DeckRefView(BaseModel):
         populate_by_name=True,
     )
     id: str
-    kind: Kind1
+    kind: Kind4
     title: str | None = None
+
+
+class LatePolicy(StrEnum):
+    REJECT = "REJECT"
+    UNTIL_CLOSE = "UNTIL_CLOSE"
+
+
+class Mode(StrEnum):
+    EXAM = "EXAM"
+    PRACTICE = "PRACTICE"
+    HOMEWORK = "HOMEWORK"
+
+
+class State2(StrEnum):
+    NOT_YET = "NOT_YET"
+    OPEN = "OPEN"
+    CLOSED = "CLOSED"
+
+
+class Viewer(StrEnum):
+    OWNER = "OWNER"
+    NEW = "NEW"
+    SEATED = "SEATED"
+
+
+class ExamLinkView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    assignment: AssignmentItem | None = None
+    closes_at: Annotated[AwareDatetime | None, Field(alias="closesAt")] = None
+    duration_minutes: Annotated[int | None, Field(alias="durationMinutes")] = None
+    guest_name: Annotated[str | None, Field(alias="guestName")] = None
+    leave_limit: Annotated[int | None, Field(alias="leaveLimit")] = None
+    max_attempts: Annotated[int | None, Field(alias="maxAttempts")] = None
+    opens_at: Annotated[AwareDatetime | None, Field(alias="opensAt")] = None
+    question_count: Annotated[int | None, Field(alias="questionCount")] = None
+    release_at_hand_in: Annotated[bool | None, Field(alias="releaseAtHandIn")] = None
+    require_full_screen: Annotated[bool | None, Field(alias="requireFullScreen")] = None
+    round_id: Annotated[str | None, Field(alias="roundId")] = None
+    state: State2
+    teacher_name: Annotated[str, Field(alias="teacherName")]
+    title: str
+    viewer: Viewer
+
+
+class Entry(StrEnum):
+    AUDIENCE = "AUDIENCE"
+    LINK = "LINK"
+
+
+class Kind7(StrEnum):
+    LEFT = "LEFT"
+    FULL_SCREEN_LEFT = "FULL_SCREEN_LEFT"
+
+
+class LeaveRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    client_event_id: Annotated[str | None, Field(alias="clientEventId")] = None
+    kind: Kind7 | None = None
+    left_at: Annotated[AwareDatetime | None, Field(alias="leftAt")] = None
+    returned_at: Annotated[AwareDatetime | None, Field(alias="returnedAt")] = None
+
+
+class State3(StrEnum):
+    RUNNING = "RUNNING"
+    HANDED_IN = "HANDED_IN"
+
+
+class LeaveStateView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    hand_in_kind: Annotated[HandInKind | None, Field(alias="handInKind")] = None
+    handed_in_at: Annotated[AwareDatetime | None, Field(alias="handedInAt")] = None
+    leave_count: Annotated[int | None, Field(alias="leaveCount")] = None
+    leave_limit: Annotated[int | None, Field(alias="leaveLimit")] = None
+    state: State3
+
+
+class ReadingStyle(StrEnum):
+    PINYIN = "PINYIN"
+    ZHUYIN = "ZHUYIN"
+
+
+class Flag(StrEnum):
+    UNCLEAR = "UNCLEAR"
+    LONG = "LONG"
+
+
+class LessonWordView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    cue_index: Annotated[int, Field(alias="cueIndex")]
+    id: str
+    meaning: str
+    word: str
+
+
+class LiveAnswerAcceptedMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    choices: list[str]
+    position: int
+
+
+class LiveAnswerCommand(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    choices: list[str]
+    position: int
+
+
+class Reason(StrEnum):
+    NOT_OPEN = "NOT_OPEN"
+    TOO_LATE = "TOO_LATE"
+    INVALID = "INVALID"
+    NOT_PLAYER = "NOT_PLAYER"
+    NOT_STORED = "NOT_STORED"
+
+
+class LiveAnswerRefusedMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    position: int
+    reason: Reason
+
+
+class LiveAnswerResultView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    choices: list[str]
+    correct: bool
+    points: int
+    position: int
+
+
+class Phase(StrEnum):
+    LOBBY = "LOBBY"
+    PREPARE = "PREPARE"
+    OPEN = "OPEN"
+    CLOSING = "CLOSING"
+    REVEAL = "REVEAL"
+    FINISHED = "FINISHED"
+    CANCELLED = "CANCELLED"
+
+
+class State4(StrEnum):
+    OPEN = "OPEN"
+    FINISHED = "FINISHED"
+    CANCELLED = "CANCELLED"
+
+
+class LiveErrorMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    code: str
+
+
+class LiveHostCommand(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    phase: Phase
+    position: int
+
+
+class LiveOption(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    id: str
+    text: str | None = None
+
+
+class LiveOptionCount(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    count: int
+    id: str
+
+
+class LiveOwnResult(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    choices: list[str]
+    correct: bool
+    earned: int
+    points: int
+    previous_rank: Annotated[int | None, Field(alias="previousRank")] = None
+    rank: int | None = None
+
+
+class LivePicture(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    expires_at: Annotated[AwareDatetime, Field(alias="expiresAt")]
+    ref: str
+    url: str
+
+
+class LivePingCommand(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    sent_at: Annotated[int, Field(alias="sentAt")]
+
+
+class LivePlayer(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    connected: bool
+    name: str
+    player_id: Annotated[str, Field(alias="playerId")]
+    points: int
+
+
+class LivePongMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    sent_at: Annotated[int, Field(alias="sentAt")]
+    server_time: Annotated[int, Field(alias="serverTime")]
+
+
+class LiveProgressMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    answered_count: Annotated[int, Field(alias="answeredCount")]
+    answered_player_ids: Annotated[list[str], Field(alias="answeredPlayerIds")]
+    connected_count: Annotated[int, Field(alias="connectedCount")]
+    position: int
+
+
+class LiveQuestionClosingMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    position: int
+    saving: bool
+
+
+class LiveQuestionOpenMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    closes_at: Annotated[AwareDatetime, Field(alias="closesAt")]
+    opens_at: Annotated[AwareDatetime, Field(alias="opensAt")]
+    options: list[LiveOption]
+    pictures: list[LivePicture]
+    position: int
+    prompt: str
+    question_count: Annotated[int, Field(alias="questionCount")]
+    type: Type2
+
+
+class LiveQuestionPrepareMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    opens_at: Annotated[AwareDatetime, Field(alias="opensAt")]
+    pictures: list[LivePicture]
+    position: int
+    prompt: str
+    question_count: Annotated[int, Field(alias="questionCount")]
+    type: Type2
+
+
+class LiveQuestionResultView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    answered_count: Annotated[int, Field(alias="answeredCount")]
+    correct_choices: Annotated[list[str], Field(alias="correctChoices")]
+    explanation: str | None = None
+    option_counts: Annotated[list[LiveOptionCount], Field(alias="optionCounts")]
+    options: list[LiveOption]
+    position: int
+    prompt: str
+    type: Type2
+    voided: bool
+
+
+class LiveRemovePlayerCommand(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    phase: Phase
+    player_id: Annotated[str, Field(alias="playerId")]
+    position: int
+
+
+class Reason1(StrEnum):
+    BY_TEACHER = "BY_TEACHER"
+    LEFT_CLASS = "LEFT_CLASS"
+    ROOM_FULL = "ROOM_FULL"
+
+
+class LiveRemovedMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    reason: Reason1
+
+
+class LiveRoomPausedMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    next_at: Annotated[AwareDatetime | None, Field(alias="nextAt")] = None
+    paused: bool
+
+
+class LiveSettings(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    seconds_per_question: Annotated[int, Field(alias="secondsPerQuestion")]
+    show_leaderboard: Annotated[bool, Field(alias="showLeaderboard")]
+    speed_points: Annotated[bool, Field(alias="speedPoints")]
+
+
+class Role(StrEnum):
+    HOST = "HOST"
+    PLAYER = "PLAYER"
+
+
+class LiveStanding(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    earned: int
+    name: str
+    player_id: Annotated[str, Field(alias="playerId")]
+    points: int
+    previous_rank: Annotated[int | None, Field(alias="previousRank")] = None
+    rank: int
 
 
 class MyClassListItemView(BaseModel):
@@ -90,6 +579,15 @@ class MyClassListItemView(BaseModel):
     teacher_name: Annotated[str, Field(alias="teacherName")]
 
 
+class PairChoice(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    left_id: Annotated[str | None, Field(alias="leftId")] = None
+    right_id: Annotated[str | None, Field(alias="rightId")] = None
+
+
 class PairMatch(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -99,7 +597,14 @@ class PairMatch(BaseModel):
     right_id: Annotated[str | None, Field(alias="rightId")] = None
 
 
-class Kind4(StrEnum):
+class PaperStatus(StrEnum):
+    TO_MARK = "TO_MARK"
+    READY = "READY"
+    RELEASED = "RELEASED"
+    CHANGED = "CHANGED"
+
+
+class Kind9(StrEnum):
     FILL_BLANK = "FILL_BLANK"
     DICTATION = "DICTATION"
     SHADOWING = "SHADOWING"
@@ -124,17 +629,6 @@ class Difficulty(StrEnum):
     HARD = "HARD"
 
 
-class Type2(StrEnum):
-    SINGLE_CHOICE = "SINGLE_CHOICE"
-    MULTIPLE_CHOICE = "MULTIPLE_CHOICE"
-    TRUE_FALSE = "TRUE_FALSE"
-    TRUE_FALSE_GROUP = "TRUE_FALSE_GROUP"
-    SHORT_ANSWER = "SHORT_ANSWER"
-    PAIR = "PAIR"
-    ORDERING = "ORDERING"
-    ESSAY = "ESSAY"
-
-
 class RatingPreviewView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -143,6 +637,26 @@ class RatingPreviewView(BaseModel):
     due_at: Annotated[AwareDatetime, Field(alias="dueAt")]
     rating: Rating
     scheduled_days: Annotated[int, Field(alias="scheduledDays")]
+
+
+class ReadingsRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    kana: str | None = None
+    pinyin: str | None = None
+    zhuyin: str | None = None
+
+
+class ReadingsView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    kana: str | None = None
+    pinyin: str | None = None
+    zhuyin: str | None = None
 
 
 class CardType(StrEnum):
@@ -157,7 +671,7 @@ class PartOfSpeech(StrEnum):
     ADV = "ADV"
 
 
-class State(StrEnum):
+class State6(StrEnum):
     NEW = "NEW"
     LEARNING = "LEARNING"
     REVIEW = "REVIEW"
@@ -191,38 +705,21 @@ class TopicChoice(StrEnum):
     LEARNER = "LEARNER"
 
 
-class ReviewCardView(BaseModel):
+class RichValue(RootModel[str | float | bool | list[int]]):
+    root: str | float | bool | list[int]
+
+
+class SentenceProgressView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
         populate_by_name=True,
     )
-    buried_until: Annotated[AwareDatetime | None, Field(alias="buriedUntil")] = None
-    card_type: Annotated[CardType, Field(alias="cardType")]
-    created_at: Annotated[AwareDatetime, Field(alias="createdAt")]
-    deck: DeckRefView
-    difficulty: float
-    due_at: Annotated[AwareDatetime, Field(alias="dueAt")]
-    id: str
-    language: str
-    lapses: int
-    last_reviewed_at: Annotated[AwareDatetime | None, Field(alias="lastReviewedAt")] = None
-    learning_step: Annotated[int, Field(alias="learningStep")]
-    lemma: str
-    meaning: str
-    note: str
-    part_of_speech: Annotated[PartOfSpeech | None, Field(alias="partOfSpeech")] = None
-    previews: list[RatingPreviewView]
-    pronunciation: list[str]
-    reps: int
-    scheduled_days: Annotated[int, Field(alias="scheduledDays")]
-    sentence: CardSentenceView | None = None
-    sources: list[CardSourceView]
-    stability: float
-    state: State
-    surface: str
-    topic: Topic | None = None
-    topic_choice: Annotated[TopicChoice, Field(alias="topicChoice")]
-    version: int
+    cue_index: Annotated[int, Field(alias="cueIndex")]
+    dictation_best: Annotated[int | None, Field(alias="dictationBest")] = None
+    dictation_tries: Annotated[int, Field(alias="dictationTries")]
+    self_rating: Annotated[SelfRating | None, Field(alias="selfRating")] = None
+    shadow_tries: Annotated[int, Field(alias="shadowTries")]
+    watched: bool
 
 
 class StatementAnswer(BaseModel):
@@ -232,6 +729,15 @@ class StatementAnswer(BaseModel):
     )
     statement_id: Annotated[str | None, Field(alias="statementId")] = None
     statement_is_true: Annotated[bool | None, Field(alias="statementIsTrue")] = None
+
+
+class StatementValue(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    statement_id: Annotated[str | None, Field(alias="statementId")] = None
+    value: bool | None = None
 
 
 class Violation(BaseModel):
@@ -257,6 +763,155 @@ class AnswerKey(BaseModel):
     statement_answers: Annotated[list[StatementAnswer] | None, Field(alias="statementAnswers")] = (
         None
     )
+
+
+class AnswerResponse(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    option_ids: Annotated[list[str] | None, Field(alias="optionIds")] = None
+    ordered_ids: Annotated[list[str] | None, Field(alias="orderedIds")] = None
+    pairs: list[PairChoice] | None = None
+    statement_answers: Annotated[list[StatementValue] | None, Field(alias="statementAnswers")] = (
+        None
+    )
+    text: str | None = None
+    value: bool | None = None
+
+
+class AnswerResultView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    question_revision_id: Annotated[str, Field(alias="questionRevisionId")]
+    response: AnswerResponse | None = None
+    saved_at: Annotated[AwareDatetime | None, Field(alias="savedAt")] = None
+    stale: bool | None = None
+    version: int | None = None
+
+
+class AnswerResultsView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    deadline_at: Annotated[AwareDatetime | None, Field(alias="deadlineAt")] = None
+    items: list[AnswerResultView]
+    server_now: Annotated[AwareDatetime, Field(alias="serverNow")]
+
+
+class AttemptQuestionView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    content: QuestionContent
+    points: float
+    prompt: str
+    question_revision_id: Annotated[str, Field(alias="questionRevisionId")]
+    type: Type2
+
+
+class AttemptSectionView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    questions: list[AttemptQuestionView]
+    title: str
+
+
+class LiveChallengeHeadView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    class_id: Annotated[str, Field(alias="classId")]
+    class_name: Annotated[str | None, Field(alias="className")] = None
+    created_at: Annotated[AwareDatetime, Field(alias="createdAt")]
+    exam_id: Annotated[str, Field(alias="examId")]
+    exam_title: Annotated[str, Field(alias="examTitle")]
+    finished_at: Annotated[AwareDatetime | None, Field(alias="finishedAt")] = None
+    id: str
+    phase: Phase
+    player_count: Annotated[int, Field(alias="playerCount")]
+    position: int
+    question_count: Annotated[int, Field(alias="questionCount")]
+    settings: LiveSettings
+    skipped_count: Annotated[int, Field(alias="skippedCount")]
+    started_at: Annotated[AwareDatetime | None, Field(alias="startedAt")] = None
+    state: State4
+    teacher_name: Annotated[str, Field(alias="teacherName")]
+
+
+class LiveFinishedMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    leaderboard: list[LiveStanding]
+    more_at_last_rank: Annotated[int, Field(alias="moreAtLastRank")]
+    phase: Phase
+    player_count: Annotated[int, Field(alias="playerCount")]
+    you: LiveOwnResult | None = None
+
+
+class LiveLobbyMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    connected_count: Annotated[int, Field(alias="connectedCount")]
+    player_count: Annotated[int, Field(alias="playerCount")]
+    players: list[LivePlayer]
+
+
+class LiveQuestionClosedMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    answered_count: Annotated[int, Field(alias="answeredCount")]
+    correct_choices: Annotated[list[str], Field(alias="correctChoices")]
+    explanation: str | None = None
+    last: bool
+    leaderboard: list[LiveStanding]
+    more_at_last_rank: Annotated[int, Field(alias="moreAtLastRank")]
+    next_at: Annotated[AwareDatetime | None, Field(alias="nextAt")] = None
+    next_pictures: Annotated[list[LivePicture], Field(alias="nextPictures")]
+    option_counts: Annotated[list[LiveOptionCount], Field(alias="optionCounts")]
+    paused: bool
+    pictures: list[LivePicture]
+    player_count: Annotated[int, Field(alias="playerCount")]
+    position: int
+    voided: bool
+    you: LiveOwnResult | None = None
+
+
+class LiveSnapshotMessage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    answered: list[str] | None = None
+    challenge_id: Annotated[str, Field(alias="challengeId")]
+    closed: LiveQuestionClosedMessage | None = None
+    lobby: LiveLobbyMessage
+    next_at: Annotated[AwareDatetime | None, Field(alias="nextAt")] = None
+    paused: bool
+    phase: Phase
+    position: int
+    prepare: LiveQuestionPrepareMessage | None = None
+    progress: LiveProgressMessage | None = None
+    question: LiveQuestionOpenMessage | None = None
+    question_count: Annotated[int, Field(alias="questionCount")]
+    rank: int | None = None
+    role: Role
+    server_time: Annotated[AwareDatetime, Field(alias="serverTime")]
+    settings: LiveSettings
+    you: LivePlayer | None = None
 
 
 class Problem(BaseModel):
@@ -315,6 +970,223 @@ class QuestionView(BaseModel):
     topic: str | None = None
     type: Type2
     updated_at: Annotated[AwareDatetime, Field(alias="updatedAt")]
+
+
+class ReadingPieceRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    readings: ReadingsRequest | None = None
+    text: str
+    uncertain: bool | None = None
+
+
+class ReadingPieceView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    readings: ReadingsView | None = None
+    text: str
+    uncertain: bool
+
+
+class ResultQuestionView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    answer_key: Annotated[AnswerKey | None, Field(alias="answerKey")] = None
+    content: QuestionContent
+    explanation: str | None = None
+    feedback: str | None = None
+    max_points: Annotated[float, Field(alias="maxPoints")]
+    points: float | None = None
+    prompt: str
+    question_revision_id: Annotated[str, Field(alias="questionRevisionId")]
+    response: AnswerResponse | None = None
+    type: Type2
+
+
+class ResultSectionView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    questions: list[ResultQuestionView]
+    title: str
+
+
+class RichMark(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    attrs: dict[str, RichValue] | None = None
+    type: str
+
+
+class RichNode(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    attrs: dict[str, RichValue] | None = None
+    content: list[RichNode] | None = None
+    marks: list[RichMark] | None = None
+    text: str | None = None
+    type: str
+
+
+class SavedAnswerView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    question_revision_id: Annotated[str, Field(alias="questionRevisionId")]
+    response: AnswerResponse
+    saved_at: Annotated[AwareDatetime, Field(alias="savedAt")]
+    version: int | None = None
+
+
+class AnswerRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    base_version: Annotated[int | None, Field(alias="baseVersion")] = None
+    question_revision_id: Annotated[str | None, Field(alias="questionRevisionId")] = None
+    response: AnswerResponse | None = None
+
+
+class AttemptResultView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    answered_count: Annotated[int | None, Field(alias="answeredCount")] = None
+    attempt_id: Annotated[str, Field(alias="attemptId")]
+    hand_in_kind: Annotated[HandInKind, Field(alias="handInKind")]
+    handed_in_at: Annotated[AwareDatetime, Field(alias="handedInAt")]
+    late: bool | None = None
+    max_score: Annotated[float | None, Field(alias="maxScore")] = None
+    name: str
+    number: int | None = None
+    round_id: Annotated[str, Field(alias="roundId")]
+    score: float | None = None
+    sections: list[ResultSectionView] | None = None
+    status: Status3
+    title: str
+
+
+class AttemptView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    answers: list[SavedAnswerView]
+    deadline_at: Annotated[AwareDatetime | None, Field(alias="deadlineAt")] = None
+    hand_in_kind: Annotated[HandInKind | None, Field(alias="handInKind")] = None
+    handed_in_at: Annotated[AwareDatetime | None, Field(alias="handedInAt")] = None
+    id: str
+    leave_count: Annotated[int | None, Field(alias="leaveCount")] = None
+    leave_limit: Annotated[int | None, Field(alias="leaveLimit")] = None
+    number: int | None = None
+    require_full_screen: Annotated[bool | None, Field(alias="requireFullScreen")] = None
+    round_id: Annotated[str, Field(alias="roundId")]
+    sections: list[AttemptSectionView]
+    server_now: Annotated[AwareDatetime, Field(alias="serverNow")]
+    started_at: Annotated[AwareDatetime, Field(alias="startedAt")]
+    state: State
+
+
+class CardSentenceView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    end_ms: Annotated[int, Field(alias="endMs")]
+    reading_pieces: Annotated[list[ReadingPieceView], Field(alias="readingPieces")]
+    spoken_in_video: Annotated[bool, Field(alias="spokenInVideo")]
+    start_ms: Annotated[int, Field(alias="startMs")]
+    transcript_id: Annotated[str | None, Field(alias="transcriptId")] = None
+    video_id: Annotated[str, Field(alias="videoId")]
+    video_title: Annotated[str, Field(alias="videoTitle")]
+
+
+class LessonCueView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    end_ms: Annotated[int, Field(alias="endMs")]
+    flag: Flag | None = None
+    reading_pieces: Annotated[list[ReadingPieceView], Field(alias="readingPieces")]
+    start_ms: Annotated[int, Field(alias="startMs")]
+    text: str
+    translation: str | None = None
+
+
+class ReviewCardView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    buried_until: Annotated[AwareDatetime | None, Field(alias="buriedUntil")] = None
+    card_type: Annotated[CardType, Field(alias="cardType")]
+    created_at: Annotated[AwareDatetime, Field(alias="createdAt")]
+    deck: DeckRefView
+    difficulty: float
+    due_at: Annotated[AwareDatetime, Field(alias="dueAt")]
+    id: str
+    language: str
+    lapses: int
+    last_reviewed_at: Annotated[AwareDatetime | None, Field(alias="lastReviewedAt")] = None
+    learning_step: Annotated[int, Field(alias="learningStep")]
+    lemma: str
+    meaning: str
+    note: str
+    part_of_speech: Annotated[PartOfSpeech | None, Field(alias="partOfSpeech")] = None
+    previews: list[RatingPreviewView]
+    pronunciation: list[str]
+    reps: int
+    scheduled_days: Annotated[int, Field(alias="scheduledDays")]
+    sentence: CardSentenceView | None = None
+    sources: list[CardSourceView]
+    stability: float
+    state: State6
+    surface: str
+    topic: Topic | None = None
+    topic_choice: Annotated[TopicChoice, Field(alias="topicChoice")]
+    version: int
+
+
+class RichDocument(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    content: list[RichNode]
+    type: str
+
+
+class LessonContentView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    channel_name: Annotated[str, Field(alias="channelName")]
+    converted_from: Annotated[str | None, Field(alias="convertedFrom")] = None
+    cues: list[LessonCueView]
+    duration_seconds: Annotated[int, Field(alias="durationSeconds")]
+    key_cue_indexes: Annotated[list[int], Field(alias="keyCueIndexes")]
+    language: str
+    reading_style: Annotated[ReadingStyle | None, Field(alias="readingStyle")] = None
+    title: str
+    transcript_id: Annotated[str | None, Field(alias="transcriptId")] = None
+    video_id: Annotated[str, Field(alias="videoId")]
+    words: list[LessonWordView]
 
 
 class ReviewCardPage(BaseModel):

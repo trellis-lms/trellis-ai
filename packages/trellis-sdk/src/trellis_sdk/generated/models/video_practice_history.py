@@ -8,7 +8,7 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from trellis_sdk.generated.models.common import Kind4
+from trellis_sdk.generated.models.common import Kind9
 
 
 class PracticeHistoryEntryView(BaseModel):
@@ -20,7 +20,7 @@ class PracticeHistoryEntryView(BaseModel):
     answers: list[str]
     correct_count: Annotated[int, Field(alias="correctCount")]
     id: str
-    kind: Kind4
+    kind: Kind9
     language: str
     score: int
     segment_end_ms: Annotated[int, Field(alias="segmentEndMs")]

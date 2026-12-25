@@ -7,10 +7,10 @@ from urllib.parse import quote
 
 from pydantic import TypeAdapter
 
-from trellis_sdk.generated.endpoints.http_names import HttpMethod
+from trellis_sdk.generated.endpoints.http_names import HttpMethod, QueryParam
 from trellis_sdk.generated.endpoints.paths import MyClassPaths
 from trellis_sdk.generated.models.common import MyClassListItemView
-from trellis_sdk.generated.models.my_class import MyClassView
+from trellis_sdk.generated.models.my_class import MyClassmatePage, MyClassView
 from trellis_sdk.http import TrellisHttpClient
 
 _LIST_MY_CLASSES_RESPONSE: Final[TypeAdapter[list[MyClassListItemView]]] = TypeAdapter(
@@ -35,3 +35,21 @@ class MyClassResource:
             HttpMethod.GET, MyClassPaths.GET_MY_CLASS.format(id=quote(str(id), safe=""))
         )
         return MyClassView.model_validate_json(response.content)
+
+    def list_my_classmates(
+        self, id: str, *, q: str | None = None, first: int | None = None, after: str | None = None
+    ) -> MyClassmatePage:
+        """``GET /api/me/classes/{id}/classmates``."""
+        params: dict[str, str] = {}
+        if q is not None:
+            params[QueryParam.Q] = q
+        if first is not None:
+            params[QueryParam.FIRST] = str(first)
+        if after is not None:
+            params[QueryParam.AFTER] = after
+        response = self._http.request(
+            HttpMethod.GET,
+            MyClassPaths.LIST_MY_CLASSMATES.format(id=quote(str(id), safe="")),
+            params=params,
+        )
+        return MyClassmatePage.model_validate_json(response.content)

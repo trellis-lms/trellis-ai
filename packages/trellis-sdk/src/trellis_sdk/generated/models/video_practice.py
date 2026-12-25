@@ -9,7 +9,7 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from trellis_sdk.generated.models.common import Kind4
+from trellis_sdk.generated.models.common import Kind9, SelfRating
 
 
 class Outcome(StrEnum):
@@ -33,12 +33,6 @@ class Context(StrEnum):
     LESSON = "LESSON"
 
 
-class SelfRating(StrEnum):
-    HARD = "HARD"
-    OK = "OK"
-    GOOD = "GOOD"
-
-
 class RecordPracticeAnswerRequest(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -47,7 +41,7 @@ class RecordPracticeAnswerRequest(BaseModel):
     answers: list[str]
     context: Context | None = None
     correct_count: Annotated[int, Field(alias="correctCount")]
-    kind: Kind4
+    kind: Kind9
     language: str
     score: int
     segment_end_ms: Annotated[int, Field(alias="segmentEndMs")]

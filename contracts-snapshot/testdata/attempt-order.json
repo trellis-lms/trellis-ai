@@ -1,0 +1,191 @@
+{
+  "description": "Order of an exam attempt (the Java SeededShuffle and the web attemptOrder selectors). expected = items after a Fisher-Yates shuffle driven by mulberry32, seeded with the 32-bit FNV-1a hash of seed. Seeds are <attemptId>:questions:<sectionPosition> and <attemptId>:options:<questionRevisionId>.",
+  "cases": [
+    {
+      "seed": "1:questions:1",
+      "items": [
+        "11",
+        "12"
+      ],
+      "expected": [
+        "12",
+        "11"
+      ]
+    },
+    {
+      "seed": "1:questions:2",
+      "items": [
+        "101",
+        "102",
+        "103",
+        "104",
+        "105"
+      ],
+      "expected": [
+        "102",
+        "105",
+        "104",
+        "101",
+        "103"
+      ]
+    },
+    {
+      "seed": "42:questions:1",
+      "items": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8",
+        "9",
+        "10"
+      ],
+      "expected": [
+        "4",
+        "2",
+        "6",
+        "3",
+        "9",
+        "1",
+        "8",
+        "10",
+        "5",
+        "7"
+      ]
+    },
+    {
+      "seed": "9000000000:questions:3",
+      "items": [
+        "500",
+        "501",
+        "502",
+        "503",
+        "504",
+        "505",
+        "506",
+        "507",
+        "508",
+        "509",
+        "510",
+        "511",
+        "512",
+        "513",
+        "514",
+        "515",
+        "516",
+        "517",
+        "518",
+        "519",
+        "520",
+        "521",
+        "522",
+        "523",
+        "524"
+      ],
+      "expected": [
+        "520",
+        "510",
+        "522",
+        "519",
+        "500",
+        "505",
+        "503",
+        "518",
+        "516",
+        "507",
+        "506",
+        "514",
+        "517",
+        "521",
+        "501",
+        "512",
+        "504",
+        "513",
+        "524",
+        "511",
+        "508",
+        "523",
+        "515",
+        "509",
+        "502"
+      ]
+    },
+    {
+      "seed": "1:options:11",
+      "items": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "expected": [
+        "C",
+        "B",
+        "A",
+        "D"
+      ]
+    },
+    {
+      "seed": "42:options:7",
+      "items": [
+        "A",
+        "B"
+      ],
+      "expected": [
+        "B",
+        "A"
+      ]
+    },
+    {
+      "seed": "42:options:8",
+      "items": [
+        "o1",
+        "o2",
+        "o3",
+        "o4",
+        "o5",
+        "o6"
+      ],
+      "expected": [
+        "o1",
+        "o3",
+        "o4",
+        "o2",
+        "o5",
+        "o6"
+      ]
+    },
+    {
+      "seed": "7:options:123456789",
+      "items": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "expected": [
+        "C",
+        "A",
+        "D",
+        "B"
+      ]
+    },
+    {
+      "seed": "1:questions:1",
+      "items": [
+        "only"
+      ],
+      "expected": [
+        "only"
+      ]
+    },
+    {
+      "seed": "1:questions:1",
+      "items": [],
+      "expected": []
+    }
+  ]
+}

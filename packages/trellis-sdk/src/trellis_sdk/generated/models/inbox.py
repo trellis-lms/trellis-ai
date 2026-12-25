@@ -10,12 +10,14 @@ from typing import Annotated
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 
-class Kind3(StrEnum):
+class Kind6(StrEnum):
     STUDENT_JOINED = "STUDENT_JOINED"
     ROUND_OPENED = "ROUND_OPENED"
     REMINDER = "REMINDER"
     RESULT_RELEASED = "RESULT_RELEASED"
     HAND_IN = "HAND_IN"
+    CLASS_POST = "CLASS_POST"
+    LIVE_CHALLENGE_OPEN = "LIVE_CHALLENGE_OPEN"
 
 
 class TargetType(StrEnum):
@@ -23,6 +25,8 @@ class TargetType(StrEnum):
     EXAM_ROUND = "EXAM_ROUND"
     VIDEO_ASSIGNMENT = "VIDEO_ASSIGNMENT"
     EXAM_ATTEMPT = "EXAM_ATTEMPT"
+    CLASS_POST = "CLASS_POST"
+    LIVE_CHALLENGE = "LIVE_CHALLENGE"
 
 
 class InboxItemResponse(BaseModel):
@@ -32,7 +36,7 @@ class InboxItemResponse(BaseModel):
     )
     context: str | None = None
     id: str
-    kind: Kind3
+    kind: Kind6
     note: str | None = None
     occurred_at: Annotated[AwareDatetime, Field(alias="occurredAt")]
     read_at: Annotated[AwareDatetime | None, Field(alias="readAt")] = None

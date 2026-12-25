@@ -11,11 +11,18 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 from trellis_core.json_types import JsonObject, JsonValue
 from trellis_sdk.generated.models.video_transcript import RecordTranslationResultRequest
 from trellis_sdk.generated.resources.video_transcript import VideoTranscriptResource
-from trellis_video_transcript.translation.constants import MAX_MEANING_CHARS, LlmProvider
+from trellis_video_transcript.translation.config import VideoTranslationConfig
+from trellis_video_transcript.translation.constants import (
+    MAX_MEANING_CHARS,
+    MAX_TRANSCRIPT_WORDS,
+    MAX_WORD_CHARS,
+    LlmProvider,
+)
 from trellis_video_transcript.translation.llm import LlmModel, PydanticAiTranslator
 from trellis_video_transcript.translation.model import (
     TimedLine,
     TranslatedBatch,
+    TranslationFailureCode,
     TranslationOutcome,
     TranslationResult,
     WordMeaning,
@@ -195,19 +202,24 @@ class _Resource(VideoTranscriptResource):
         self.sent.append(body.model_dump(mode="json", by_alias=True, exclude_none=True))
 
 
-def _sent(*, include_words: bool) -> JsonObject:
+def _sent(*words: WordMeaning, include_words: bool = True) -> JsonObject:
     resource = _Resource()
     result = TranslationResult(
         TranslationOutcome.READY,
         lines=(TimedLine(0, 1, "t"),),
-        words=(WordMeaning("harbour", "gloss", 0),),
+        words=words or (WordMeaning("harbour", "gloss", 0),),
         include_words=include_words,
     )
     SdkTranslationSink(resource).send("1", "vi", result)
     return resource.sent[0]
 
 
-def test_the_body_is_unchanged_while_word_meanings_are_off() -> None:
+def test_word_meanings_are_on_unless_switched_off() -> None:
+    assert VideoTranslationConfig().word_meanings
+    assert not VideoTranslationConfig(word_meanings=False).word_meanings
+
+
+def test_the_body_has_no_words_while_word_meanings_are_off() -> None:
     assert _sent(include_words=False) == {
         "outcome": "READY",
         "segments": [{"startMs": 0, "endMs": 1, "text": "t"}],
@@ -215,6 +227,46 @@ def test_the_body_is_unchanged_while_word_meanings_are_off() -> None:
 
 
 def test_the_body_carries_words_when_word_meanings_are_on() -> None:
-    assert _sent(include_words=True)["words"] == [
-        {"word": "harbour", "meaning": "gloss", "lineIndex": 0}
-    ]
+    assert _sent()["words"] == [{"word": "harbour", "meaning": "gloss", "lineIndex": 0}]
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        WordMeaning(" ", "gloss", 0),
+        WordMeaning("harbour", " ", 0),
+        WordMeaning("x" * (MAX_WORD_CHARS + 1), "gloss", 0),
+        # The backend counts UTF-16 units, two for each of these.
+        WordMeaning("\U00020000" * (MAX_WORD_CHARS // 2 + 1), "gloss", 0),
+        WordMeaning("harbour", "x" * (MAX_MEANING_CHARS + 1), 0),
+        WordMeaning("har\0bour", "gloss", 0),
+        WordMeaning("harbour", "\ud800", 0),
+        WordMeaning("harbour", "gloss", -1),
+        WordMeaning("harbour", "gloss", 1),
+    ],
+)
+def test_a_word_the_backend_would_refuse_is_left_out_of_the_body(bad: WordMeaning) -> None:
+    sent = _sent(bad, WordMeaning("dawn", "gloss", 0))
+    assert sent["words"] == [{"word": "dawn", "meaning": "gloss", "lineIndex": 0}]
+
+
+def test_sent_words_are_trimmed_and_each_given_once_per_line() -> None:
+    sent = _sent(WordMeaning(" Harbour ", " first ", 0), WordMeaning("harbour", "second", 0))
+    assert sent["words"] == [{"word": "Harbour", "meaning": "first", "lineIndex": 0}]
+
+
+def test_no_more_words_are_sent_than_the_backend_takes() -> None:
+    words = [WordMeaning(f"w{i}", "gloss", 0) for i in range(MAX_TRANSCRIPT_WORDS + 1)]
+    sent = _sent(*words)["words"]
+    assert isinstance(sent, list)
+    assert len(sent) == MAX_TRANSCRIPT_WORDS
+
+
+def test_a_failed_result_never_carries_words() -> None:
+    result = TranslationResult(
+        TranslationOutcome.FAILED,
+        failure_code=TranslationFailureCode.UPSTREAM_ERROR,
+        words=(WordMeaning("harbour", "gloss", 0),),
+        include_words=True,
+    )
+    assert "words" not in result.to_body()

@@ -15,9 +15,19 @@ class MyClassView(BaseModel):
         populate_by_name=True,
     )
     archived: bool | None = None
-    classmates: list[str]
     description: str | None = None
     id: str
     joined_at: Annotated[AwareDatetime, Field(alias="joinedAt")]
     name: str
+    student_count: Annotated[int | None, Field(alias="studentCount")] = None
     teacher_name: Annotated[str, Field(alias="teacherName")]
+
+
+class MyClassmatePage(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    has_next: Annotated[bool | None, Field(alias="hasNext")] = None
+    items: list[str]
+    next_cursor: Annotated[str | None, Field(alias="nextCursor")] = None

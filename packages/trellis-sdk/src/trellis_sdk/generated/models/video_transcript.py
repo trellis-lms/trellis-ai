@@ -9,27 +9,7 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from trellis_sdk.generated.models.common import Source
-
-
-class ReadingsRequest(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    kana: str | None = None
-    pinyin: str | None = None
-    zhuyin: str | None = None
-
-
-class ReadingsView(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    kana: str | None = None
-    pinyin: str | None = None
-    zhuyin: str | None = None
+from trellis_sdk.generated.models.common import ReadingPieceRequest, ReadingPieceView, Source
 
 
 class FailureCode(StrEnum):
@@ -106,7 +86,7 @@ class SegmentRequest(BaseModel):
     text: str
 
 
-class Kind6(StrEnum):
+class Kind11(StrEnum):
     MANUAL = "MANUAL"
     GENERATED = "GENERATED"
 
@@ -116,7 +96,7 @@ class Track(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    kind: Kind6
+    kind: Kind11
     source_language: Annotated[str, Field(alias="sourceLanguage")]
 
 
@@ -125,7 +105,7 @@ class TrackRequest(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    kind: Kind6
+    kind: Kind11
     source_language: Annotated[str, Field(alias="sourceLanguage")]
 
 
@@ -135,7 +115,7 @@ class FailureCode3(StrEnum):
     ENGINE_ERROR = "ENGINE_ERROR"
 
 
-class Status7(StrEnum):
+class Status12(StrEnum):
     PENDING = "PENDING"
     READY = "READY"
     FAILED = "FAILED"
@@ -166,21 +146,29 @@ class TranslationRequestView(BaseModel):
         populate_by_name=True,
     )
     failure_code: Annotated[FailureCode5 | None, Field(alias="failureCode")] = None
-    status: Status7
+    status: Status12
     target_language: Annotated[str, Field(alias="targetLanguage")]
     transcript_id: Annotated[str, Field(alias="transcriptId")]
 
 
-class TranslationView(BaseModel):
+class TranslationWordRequest(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
         populate_by_name=True,
     )
-    created_at: Annotated[AwareDatetime, Field(alias="createdAt")]
-    engine: Engine
-    segments: list[Segment]
-    target_language: Annotated[str, Field(alias="targetLanguage")]
-    transcript_id: Annotated[str, Field(alias="transcriptId")]
+    line_index: Annotated[int, Field(alias="lineIndex")]
+    meaning: str
+    word: str
+
+
+class TranslationWordView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    line_index: Annotated[int, Field(alias="lineIndex")]
+    meaning: str
+    word: str
 
 
 class VideoInfo(BaseModel):
@@ -199,26 +187,6 @@ class VideoInfoRequest(BaseModel):
     )
     channel_name: Annotated[str | None, Field(alias="channelName")] = None
     title: str | None = None
-
-
-class ReadingPieceRequest(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    readings: ReadingsRequest | None = None
-    text: str
-    uncertain: bool | None = None
-
-
-class ReadingPieceView(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    readings: ReadingsView | None = None
-    text: str
-    uncertain: bool
 
 
 class RecordTranscriptResultRequest(BaseModel):
@@ -246,6 +214,7 @@ class RecordTranslationResultRequest(BaseModel):
     failure_code: Annotated[FailureCode2 | None, Field(alias="failureCode")] = None
     outcome: Outcome1
     segments: list[SegmentRequest] | None = None
+    words: list[TranslationWordRequest] | None = None
 
 
 class SaveTranslationRequest(BaseModel):
@@ -270,12 +239,25 @@ class TranscriptView(BaseModel):
     language: str
     requested_at: Annotated[AwareDatetime, Field(alias="requestedAt")]
     segments: list[Segment]
-    status: Status7
+    status: Status12
     track: Track | None = None
     translate_to: Annotated[str | None, Field(alias="translateTo")] = None
     translation: list[Segment]
     video: VideoInfo | None = None
     video_id: Annotated[str, Field(alias="videoId")]
+
+
+class TranslationView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    created_at: Annotated[AwareDatetime, Field(alias="createdAt")]
+    engine: Engine
+    segments: list[Segment]
+    target_language: Annotated[str, Field(alias="targetLanguage")]
+    transcript_id: Annotated[str, Field(alias="transcriptId")]
+    words: list[TranslationWordView]
 
 
 class ReadingLineRequest(BaseModel):
@@ -313,5 +295,5 @@ class TranscriptReadingView(BaseModel):
     engine_version: Annotated[int | None, Field(alias="engineVersion")] = None
     failure_code: Annotated[FailureCode3 | None, Field(alias="failureCode")] = None
     lines: list[ReadingLineView]
-    status: Status7
+    status: Status12
     transcript_id: Annotated[str, Field(alias="transcriptId")]

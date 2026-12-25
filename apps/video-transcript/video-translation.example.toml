@@ -20,8 +20,8 @@ bootstrap_servers = "${TRELLIS_KAFKA_BOOTSTRAP_SERVERS}"
 [worker]
 # providers = ["gemini", "anthropic", "openai"]   # the default, in order of preference
 # batch_size = 40
-# Also report the meanings of words worth learning. Keep off until the backend reads them.
-# word_meanings = false   # the default
+# Also report the meanings of words worth learning; false sends the translated lines only.
+# word_meanings = true   # the default
 
 [health]
 enabled = true

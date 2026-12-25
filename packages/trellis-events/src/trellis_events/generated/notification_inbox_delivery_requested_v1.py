@@ -15,6 +15,8 @@ class Kind(StrEnum):
     REMINDER = "REMINDER"
     RESULT_RELEASED = "RESULT_RELEASED"
     HAND_IN = "HAND_IN"
+    CLASS_POST = "CLASS_POST"
+    LIVE_CHALLENGE_OPEN = "LIVE_CHALLENGE_OPEN"
 
 
 class RecipientId(RootModel[str]):
@@ -26,6 +28,8 @@ class TargetType(StrEnum):
     EXAM_ROUND = "EXAM_ROUND"
     VIDEO_ASSIGNMENT = "VIDEO_ASSIGNMENT"
     EXAM_ATTEMPT = "EXAM_ATTEMPT"
+    CLASS_POST = "CLASS_POST"
+    LIVE_CHALLENGE = "LIVE_CHALLENGE"
 
 
 class NotificationInboxDeliveryRequestedV1(BaseModel):
@@ -50,7 +54,7 @@ class NotificationInboxDeliveryRequestedV1(BaseModel):
     subject: Annotated[
         str,
         Field(
-            description="Who or what the item names, as it was at occurredAt: a student, a round.",
+            description="Who or what the item names, as it was at occurredAt: a student, a round, a post title, an exam title.",
             max_length=200,
             min_length=1,
         ),
@@ -67,7 +71,7 @@ class NotificationInboxDeliveryRequestedV1(BaseModel):
         str,
         Field(
             alias="dedupeKey",
-            description="Identifies the fact: STUDENT_JOINED the invite id, ROUND_OPENED the round or assignment id, REMINDER the reminder id, RESULT_RELEASED and HAND_IN the attempt id. Ids of different sources must not collide within one kind.",
+            description="Identifies the fact: STUDENT_JOINED the invite id, ROUND_OPENED the round or assignment id, REMINDER the reminder id, RESULT_RELEASED and HAND_IN the attempt id, CLASS_POST the post id, LIVE_CHALLENGE_OPEN the challenge id. Ids of different sources must not collide within one kind.",
             max_length=100,
             min_length=1,
         ),

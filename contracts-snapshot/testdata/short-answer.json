@@ -1,0 +1,23 @@
+{
+  "description": "How a typed short answer is normalized before it is compared (the Java ShortAnswerText and the web's mock marking): NFC, every run of JavaScript \\s to one space, trimmed, lower case independent of locale. expected = normalize(input). Accents and punctuation count.",
+  "cases": [
+    { "name": "trimmed and lower case", "input": "  Ha Noi  ", "expected": "ha noi" },
+    { "name": "runs of white space", "input": "ha \t\r\n  noi", "expected": "ha noi" },
+    { "name": "vertical tab and form feed", "input": "ha\u000b\fnoi", "expected": "ha noi" },
+    { "name": "full-width space", "input": "\u3000ha\u3000\u3000noi\u3000", "expected": "ha noi" },
+    { "name": "no-break spaces", "input": "\u00a0ha\u202fnoi\u00a0", "expected": "ha noi" },
+    { "name": "byte order mark", "input": "\ufeffha\ufeffnoi\ufeff", "expected": "ha noi" },
+    { "name": "other Unicode spaces", "input": "\u1680ha\u2000\u200anoi\u2028\u2029\u205f", "expected": "ha noi" },
+    { "name": "zero-width space is not white space", "input": "ha\u200bnoi", "expected": "ha\u200bnoi" },
+    { "name": "next line is not white space", "input": "ha\u0085noi", "expected": "ha\u0085noi" },
+    { "name": "decomposed accents are composed", "input": "Ha\u0300 No\u0323\u0302i", "expected": "h\u00e0 n\u1ed9i" },
+    { "name": "accents stay", "input": "H\u00c0 N\u1ed8I", "expected": "h\u00e0 n\u1ed9i" },
+    { "name": "punctuation stays", "input": " Ha-Noi. ", "expected": "ha-noi." },
+    { "name": "Vietnamese D", "input": "\u0110\u00c0 N\u1eb4NG", "expected": "\u0111\u00e0 n\u1eb5ng" },
+    { "name": "Chinese text", "input": "\u3000\u6cb3\u5185 ", "expected": "\u6cb3\u5185" },
+    { "name": "full-width letters are not folded", "input": "\uff28\uff41", "expected": "\uff48\uff41" },
+    { "name": "capital I has a dot in every locale", "input": "I", "expected": "i" },
+    { "name": "nothing but white space", "input": " \u3000\u00a0\ufeff\n", "expected": "" },
+    { "name": "empty", "input": "", "expected": "" }
+  ]
+}

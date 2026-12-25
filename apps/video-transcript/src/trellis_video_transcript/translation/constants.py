@@ -43,6 +43,8 @@ WORDS_PER_DEFAULT_BATCH: Final = 6
 # The backend's limits for a lesson word (its MAX_WORD and MAX_MEANING).
 MAX_WORD_CHARS: Final = 60
 MAX_MEANING_CHARS: Final = 200
+# The most words the backend takes with one translation.
+MAX_TRANSCRIPT_WORDS: Final = 2_000
 # Source lines before a batch, sent as context only so pronouns and topics carry across batches.
 CONTEXT_LINES: Final = 4
 DEFAULT_MAX_OUTPUT_TOKENS: Final = 8192
