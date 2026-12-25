@@ -82,6 +82,7 @@ class VideoTranslationWorker(WorkerDefinition):
             ctx.report,
             batch_size=config.batch_size,
             max_attempts=ctx.settings.retry.max_attempts,
+            word_meanings=config.word_meanings,
         )
 
     @staticmethod

@@ -3,6 +3,8 @@
 from collections.abc import Sequence
 from typing import Protocol
 
+from trellis_video_transcript.translation.model import TranslatedBatch
+
 
 class Translator(Protocol):
     def translate(
@@ -12,8 +14,8 @@ class Translator(Protocol):
         context: Sequence[str],
         source_language: str,
         target_language: str,
-    ) -> list[str]:
-        """One translation per line, in order.
+    ) -> TranslatedBatch:
+        """One translation per line, in order, plus any words worth learning from those lines.
 
         ``context`` holds the source lines just before ``lines``, for meaning only; they are not
         translated. Raises ``ProviderUnavailableError`` (retry; ``ProviderQuotaError`` when another provider may answer), ``TranslationRefusedError``

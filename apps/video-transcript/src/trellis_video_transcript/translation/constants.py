@@ -37,6 +37,12 @@ OUTPUT_RETRIES: Final = 2
 # enough that one 10-minute video is a handful of calls.
 DEFAULT_BATCH_SIZE: Final = 40
 MAX_BATCH_SIZE: Final = 200
+# Words worth learning asked for with a translation: WORDS_PER_DEFAULT_BATCH for every
+# DEFAULT_BATCH_SIZE lines, so a smaller (or split) batch asks for proportionally fewer.
+WORDS_PER_DEFAULT_BATCH: Final = 6
+# The backend's limits for a lesson word (its MAX_WORD and MAX_MEANING).
+MAX_WORD_CHARS: Final = 60
+MAX_MEANING_CHARS: Final = 200
 # Source lines before a batch, sent as context only so pronouns and topics carry across batches.
 CONTEXT_LINES: Final = 4
 DEFAULT_MAX_OUTPUT_TOKENS: Final = 8192

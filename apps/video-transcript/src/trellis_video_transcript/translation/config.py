@@ -29,6 +29,9 @@ class VideoTranslationConfig(ConfigModel):
     openai_model: str = DEFAULT_OPENAI_MODEL
     batch_size: Annotated[int, Field(ge=1, le=MAX_BATCH_SIZE)] = DEFAULT_BATCH_SIZE
     """Transcript lines translated per provider call."""
+    word_meanings: bool = False
+    """Also ask for the meanings of words worth learning and report them with the translation. Off
+    until the backend reads the ``words`` field of a translation result."""
     max_output_tokens: Annotated[int, Field(ge=256, le=64_000)] = DEFAULT_MAX_OUTPUT_TOKENS
     request_timeout_s: Annotated[float, Field(gt=0, le=600)] = 120.0
     """Per-call timeout of the provider; a timeout is retried by the pipeline."""

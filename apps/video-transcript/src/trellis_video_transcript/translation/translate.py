@@ -1,12 +1,19 @@
 """Translates a whole transcript in batches, keeping the timeline one line for one segment."""
 
 from collections.abc import Sequence
+from dataclasses import replace
 
 from trellis_core.logs import get_logger
 from trellis_video_transcript.constants import MAX_SEGMENT_TEXT_CHARS, MAX_TOTAL_TEXT_CHARS
 from trellis_video_transcript.translation.constants import CONTEXT_LINES, MAX_SPLIT_DEPTH
 from trellis_video_transcript.translation.errors import TranslationRefusedError
-from trellis_video_transcript.translation.model import TimedLine, TranslationFailureCode
+from trellis_video_transcript.translation.model import (
+    TimedLine,
+    TranslatedBatch,
+    TranslatedTranscript,
+    TranslationFailureCode,
+    WordMeaning,
+)
 from trellis_video_transcript.translation.provider import Translator
 
 _log = get_logger(__name__)
@@ -19,15 +26,18 @@ def translate_lines(
     source_language: str,
     target_language: str,
     batch_size: int,
-) -> tuple[TimedLine, ...]:
+) -> TranslatedTranscript:
     texts = [line.text for line in lines]
     translated: list[str] = []
+    words: dict[str, WordMeaning] = {}
     for start in range(0, len(texts), batch_size):
         batch = texts[start : start + batch_size]
         context = texts[max(0, start - CONTEXT_LINES) : start]
-        translated.extend(
-            _translate_batch(translator, batch, context, source_language, target_language, 0)
-        )
+        answer = _translate_batch(translator, batch, context, source_language, target_language, 0)
+        translated.extend(answer.texts)
+        for word in answer.words:
+            # The first occurrence wins: it is where the learner meets the word.
+            words.setdefault(word.word.lower(), replace(word, line_index=start + word.line_index))
     out = tuple(
         TimedLine(line.start_ms, line.end_ms, text[:MAX_SEGMENT_TEXT_CHARS])
         for line, text in zip(lines, translated, strict=True)
@@ -36,7 +46,7 @@ def translate_lines(
         raise TranslationRefusedError(
             TranslationFailureCode.OUTPUT_INVALID, "translation exceeds the backend's size limit"
         )
-    return out
+    return TranslatedTranscript(out, tuple(words.values()))
 
 
 def _translate_batch(
@@ -46,7 +56,7 @@ def _translate_batch(
     source_language: str,
     target_language: str,
     depth: int,
-) -> list[str]:
+) -> TranslatedBatch:
     try:
         return translator.translate(
             batch, context=context, source_language=source_language, target_language=target_language
@@ -66,4 +76,8 @@ def _translate_batch(
         tail = _translate_batch(
             translator, batch[middle:], tail_context, source_language, target_language, depth + 1
         )
-        return head + tail
+        return TranslatedBatch(
+            head.texts + tail.texts,
+            head.words
+            + tuple(replace(word, line_index=middle + word.line_index) for word in tail.words),
+        )
