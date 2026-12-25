@@ -49,6 +49,10 @@ class VideoTranscriptConfig(ConfigModel):
     dami_price_usd: Annotated[float, Field(gt=0)] = 0.0009
     """What a delivered Dami Studio transcript costs; a success is booked at this."""
 
+    join_sentences: bool = True
+    """Join caption lines into whole sentences before reporting them; automatic captions often
+    stop mid-sentence."""
+
     @field_validator("sources")
     @classmethod
     def _no_duplicate_sources(cls, value: tuple[SourceName, ...]) -> tuple[SourceName, ...]:
