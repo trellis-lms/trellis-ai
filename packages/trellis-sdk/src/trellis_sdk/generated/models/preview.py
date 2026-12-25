@@ -34,12 +34,17 @@ class PreviewResponse(BaseModel):
     started_at: Annotated[AwareDatetime, Field(alias="startedAt")]
 
 
+class Audience7(StrEnum):
+    LEARNER = "LEARNER"
+    INSTRUCTOR = "INSTRUCTOR"
+
+
 class StartPreviewRequest(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
         populate_by_name=True,
     )
-    audience: Audience3
+    audience: Audience7
     content_version: Annotated[ContentVersion | None, Field(alias="contentVersion")] = None
     resource_id: Annotated[str, Field(alias="resourceId", min_length=1)]
     resource_type: Annotated[str, Field(alias="resourceType", min_length=1)]

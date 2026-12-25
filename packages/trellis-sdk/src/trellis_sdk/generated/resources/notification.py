@@ -29,6 +29,12 @@ class NotificationResource:
         after: str | None = None,
         audience: Literal["ALL", "STAFF"] | None = None,
         query: str | None = None,
+        status: Literal["DRAFT", "PUBLISHED", "ARCHIVED"] | None = None,
+        severity: Literal["INFO", "WARNING", "CRITICAL"] | None = None,
+        created_from: str | None = None,
+        created_to: str | None = None,
+        published_from: str | None = None,
+        published_to: str | None = None,
     ) -> NotificationPage:
         """``GET /api/notifications``."""
         params: dict[str, str] = {}
@@ -40,6 +46,18 @@ class NotificationResource:
             params[QueryParam.AUDIENCE] = str(audience)
         if query is not None:
             params[QueryParam.QUERY] = query
+        if status is not None:
+            params[QueryParam.STATUS] = str(status)
+        if severity is not None:
+            params[QueryParam.SEVERITY] = str(severity)
+        if created_from is not None:
+            params[QueryParam.CREATED_FROM] = created_from
+        if created_to is not None:
+            params[QueryParam.CREATED_TO] = created_to
+        if published_from is not None:
+            params[QueryParam.PUBLISHED_FROM] = published_from
+        if published_to is not None:
+            params[QueryParam.PUBLISHED_TO] = published_to
         response = self._http.request(
             HttpMethod.GET, NotificationPaths.LIST_NOTIFICATIONS, params=params
         )

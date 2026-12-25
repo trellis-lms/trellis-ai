@@ -13,6 +13,7 @@ repo needs at runtime and in tests, so the repo works on its own:
 | `events/envelope.schema.json`, `events/<eventType>/v<N>.schema.json` | `trellis_events.contract_validation`, `trellis events validate`, the worker's contract check |
 | `examples/notification.published.v1.json` | `trellis worker run notification-stats --input ...`, envelope tests |
 | `testdata/backoff.json`, `testdata/stable-id.json` | the vectors that must give the same results in Java and Python |
+| `testdata/attempt-order.json`, `testdata/short-answer.json` | exam vectors from the backend; mirrored with `testdata/`, nothing here reads them |
 | `testdata/fsrs-6.json` | FSRS-6 scheduling vectors from the backend; mirrored with `testdata/`, nothing here reads them |
 
 **Never edit a file here.** Change the schema in trellis-backend, then refresh the mirror:

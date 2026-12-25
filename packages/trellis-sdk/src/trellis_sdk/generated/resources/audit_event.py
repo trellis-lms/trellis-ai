@@ -78,4 +78,4 @@ class AuditEventResource:
         if occurred_to is not None:
             params[QueryParam.OCCURRED_TO] = occurred_to
         response = self._http.request(HttpMethod.GET, AuditEventPaths.EXPORT, params=params)
-        return response.text
+        return response.content.decode()

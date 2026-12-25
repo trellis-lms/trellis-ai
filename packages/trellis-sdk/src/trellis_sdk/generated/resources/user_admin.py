@@ -31,6 +31,12 @@ class UserAdminResource:
         q: str | None = None,
         status: Literal["PENDING_VERIFICATION", "ACTIVE", "DISABLED"] | None = None,
         type: Literal["USER", "SERVICE"] | None = None,
+        role: str | None = None,
+        created_from: str | None = None,
+        created_to: str | None = None,
+        last_sign_in_from: str | None = None,
+        last_sign_in_to: str | None = None,
+        never_signed_in: bool | None = None,
     ) -> AdminUserPage:
         """``GET /api/admin/users``."""
         params: dict[str, str] = {}
@@ -44,6 +50,18 @@ class UserAdminResource:
             params[QueryParam.STATUS] = str(status)
         if type is not None:
             params[QueryParam.TYPE] = str(type)
+        if role is not None:
+            params[QueryParam.ROLE] = role
+        if created_from is not None:
+            params[QueryParam.CREATED_FROM] = created_from
+        if created_to is not None:
+            params[QueryParam.CREATED_TO] = created_to
+        if last_sign_in_from is not None:
+            params[QueryParam.LAST_SIGN_IN_FROM] = last_sign_in_from
+        if last_sign_in_to is not None:
+            params[QueryParam.LAST_SIGN_IN_TO] = last_sign_in_to
+        if never_signed_in is not None:
+            params[QueryParam.NEVER_SIGNED_IN] = str(never_signed_in)
         response = self._http.request(HttpMethod.GET, UserAdminPaths.LIST_1, params=params)
         return AdminUserPage.model_validate_json(response.content)
 

@@ -10,7 +10,7 @@ from typing import Annotated
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 
-class Status2(StrEnum):
+class Status4(StrEnum):
     PENDING = "PENDING"
     ACCEPTED = "ACCEPTED"
     REVOKED = "REVOKED"
@@ -29,7 +29,7 @@ class ClassInviteView(BaseModel):
     expires_at: Annotated[AwareDatetime, Field(alias="expiresAt")]
     id: str
     revoked_at: Annotated[AwareDatetime | None, Field(alias="revokedAt")] = None
-    status: Status2
+    status: Status4
 
 
 class ClassListItemView(BaseModel):

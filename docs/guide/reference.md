@@ -21,7 +21,7 @@ value counts as unset; all are masked in logs):
 
 | Variable | Meaning |
 | --- | --- |
-| `TRELLIS_GEMINI_API_KEY` / `TRELLIS_ANTHROPIC_API_KEY` / `TRELLIS_OPENAI_API_KEY` | LLM keys of the translation worker (Pydantic AI). It uses the first provider in `[worker] providers` (default `gemini`, `anthropic`, `openai`) whose key is set, with `gemini_model`, `anthropic_model`, `openai_model` choosing the model. A quota or rate-limit answer (HTTP 402/429) falls over to the next provider with a key. No key at all: every request reports `NOT_CONFIGURED`. `[worker] word_meanings` (default off, see `video-translation.example.toml`) also reports the meanings of words worth learning; turn it on only once the backend reads them. |
+| `TRELLIS_GEMINI_API_KEY` / `TRELLIS_ANTHROPIC_API_KEY` / `TRELLIS_OPENAI_API_KEY` | LLM keys of the translation worker (Pydantic AI). It uses the first provider in `[worker] providers` (default `gemini`, `anthropic`, `openai`) whose key is set, with `gemini_model`, `anthropic_model`, `openai_model` choosing the model. A quota or rate-limit answer (HTTP 402/429) falls over to the next provider with a key. No key at all: every request reports `NOT_CONFIGURED`. `[worker] word_meanings` (default on, see `video-translation.example.toml`) also reports the meanings of words worth learning; `false` sends the translated lines only. |
 | `TRELLIS_SUPADATA_API_KEY` / `TRELLIS_APIFY_TOKEN` | Keys for a local dry run of the video-transcript worker (`[worker] control = "local"`) only. A deployed worker ignores them and uses the keys saved on the admin page. |
 
 The video-transcript worker takes its caption sources from the backend's admin page "Caption

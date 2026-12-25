@@ -9,7 +9,7 @@
   "properties": {
     "kind": {
       "type": "string",
-      "enum": ["STUDENT_JOINED", "ROUND_OPENED", "REMINDER", "RESULT_RELEASED", "HAND_IN"]
+      "enum": ["STUDENT_JOINED", "ROUND_OPENED", "REMINDER", "RESULT_RELEASED", "HAND_IN", "CLASS_POST", "LIVE_CHALLENGE_OPEN"]
     },
     "recipientIds": {
       "type": "array",
@@ -20,7 +20,7 @@
     },
     "subject": {
       "type": "string",
-      "description": "Who or what the item names, as it was at occurredAt: a student, a round.",
+      "description": "Who or what the item names, as it was at occurredAt: a student, a round, a post title, an exam title.",
       "minLength": 1,
       "maxLength": 200
     },
@@ -36,12 +36,12 @@
     },
     "targetType": {
       "type": "string",
-      "enum": ["CLASS", "EXAM_ROUND", "VIDEO_ASSIGNMENT", "EXAM_ATTEMPT"]
+      "enum": ["CLASS", "EXAM_ROUND", "VIDEO_ASSIGNMENT", "EXAM_ATTEMPT", "CLASS_POST", "LIVE_CHALLENGE"]
     },
     "targetId": { "type": "string", "pattern": "^[1-9][0-9]{0,18}$" },
     "dedupeKey": {
       "type": "string",
-      "description": "Identifies the fact: STUDENT_JOINED the invite id, ROUND_OPENED the round or assignment id, REMINDER the reminder id, RESULT_RELEASED and HAND_IN the attempt id. Ids of different sources must not collide within one kind.",
+      "description": "Identifies the fact: STUDENT_JOINED the invite id, ROUND_OPENED the round or assignment id, REMINDER the reminder id, RESULT_RELEASED and HAND_IN the attempt id, CLASS_POST the post id, LIVE_CHALLENGE_OPEN the challenge id. Ids of different sources must not collide within one kind.",
       "minLength": 1,
       "maxLength": 100
     },

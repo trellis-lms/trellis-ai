@@ -82,6 +82,19 @@ class ClassInvitePaths:
     ACCEPT_INVITE: Final = "/api/class-invites/accept"
 
 
+class ClassPostPaths:
+    """Paths of the ``class-post`` operations."""
+
+    CREATE_CLASS_POSTS: Final = "/api/class-posts"
+    GET_CLASS_POST: Final = "/api/class-posts/{id}"
+    EDIT_CLASS_POST: Final = "/api/class-posts/{id}"
+    DELETE_CLASS_POST: Final = "/api/class-posts/{id}"
+    PIN_CLASS_POST: Final = "/api/class-posts/{id}/pin"
+    UNPIN_CLASS_POST: Final = "/api/class-posts/{id}/pin"
+    PUBLISH_CLASS_POST: Final = "/api/class-posts/{id}/publication"
+    LIST_CLASS_POSTS: Final = "/api/classes/{id}/posts"
+
+
 class CoursePaths:
     """Paths of the ``course`` operations."""
 
@@ -91,6 +104,74 @@ class CoursePaths:
     UPDATE_COURSE: Final = "/api/courses/{code}"
     ACTIVATE_COURSE: Final = "/api/courses/{code}/activate"
     ARCHIVE_COURSE: Final = "/api/courses/{code}/archive"
+
+
+class ExamAttemptPaths:
+    """Paths of the ``exam-attempt`` operations."""
+
+    GET_EXAM_ATTEMPT: Final = "/api/exam-attempts/{id}"
+    LIST_EXAM_ATTEMPT_GRADES: Final = "/api/exam-attempts/{id}/grades"
+    GRADE_EXAM_ATTEMPT: Final = "/api/exam-attempts/{id}/grades"
+
+
+class ExamRoundPaths:
+    """Paths of the ``exam-round`` operations."""
+
+    LIST_EXAM_ROUNDS: Final = "/api/exam-rounds"
+    CREATE_EXAM_ROUND: Final = "/api/exam-rounds"
+    GET_EXAM_ROUND: Final = "/api/exam-rounds/{id}"
+    UPDATE_EXAM_ROUND: Final = "/api/exam-rounds/{id}"
+    ARCHIVE_EXAM_ROUND: Final = "/api/exam-rounds/{id}/archive"
+    CANCEL_EXAM_ROUND: Final = "/api/exam-rounds/{id}/cancel"
+    CLOSE_EXAM_ROUND: Final = "/api/exam-rounds/{id}/close"
+    OPEN_EXAM_ROUND: Final = "/api/exam-rounds/{id}/open"
+
+
+class ExamRoundLinkPaths:
+    """Paths of the ``exam-round-link`` operations."""
+
+    GET_EXAM_ROUND_LINK: Final = "/api/exam-rounds/{id}/link"
+    SWITCH_EXAM_ROUND_LINK: Final = "/api/exam-rounds/{id}/link"
+    REPLACE_EXAM_ROUND_LINK: Final = "/api/exam-rounds/{id}/link/replacement"
+
+
+class ExamRoundParticipantPaths:
+    """Paths of the ``exam-round-participant`` operations."""
+
+    SET_EXAM_ROUND_GUEST_ALIAS: Final = "/api/exam-rounds/{id}/guests/{guestId}/alias"
+    REMOVE_EXAM_ROUND_GUEST_DETAILS: Final = "/api/exam-rounds/{id}/guests/{guestId}/details"
+    LIST_EXAM_ROUND_PARTICIPANTS: Final = "/api/exam-rounds/{id}/participants"
+    COUNT_EXAM_ROUND_PARTICIPANTS: Final = "/api/exam-rounds/{id}/participants/counts"
+    INVALIDATE_EXAM_ROUND_PARTICIPANTS: Final = "/api/exam-rounds/{id}/participants/invalidate"
+    RESTORE_EXAM_ROUND_PARTICIPANTS: Final = "/api/exam-rounds/{id}/participants/restore"
+    RESTRICT_EXAM_ROUND_PARTICIPANTS: Final = "/api/exam-rounds/{id}/participants/restrict"
+    SET_EXAM_ROUND_ALIAS: Final = "/api/exam-rounds/{id}/participants/{studentId}/alias"
+    RELEASE_EXAM_ROUND_RESULTS: Final = "/api/exam-rounds/{id}/releases"
+    SEND_EXAM_ROUND_REMINDER: Final = "/api/exam-rounds/{id}/reminders"
+
+
+class GradebookPaths:
+    """Paths of the ``gradebook`` operations."""
+
+    LIST_GRADEBOOK: Final = "/api/gradebook"
+    EXPORT_GRADEBOOK: Final = "/api/gradebook/exports"
+    GET_GRADEBOOK_FIGURES: Final = "/api/gradebook/figures"
+
+
+class GuestExamLinkPaths:
+    """Paths of the ``guest-exam-link`` operations."""
+
+    GET_GUEST_EXAM_LINK: Final = "/api/guest/exam-links/{code}"
+    START_GUEST_ATTEMPT: Final = "/api/guest/exam-links/{code}/attempts"
+    GET_GUEST_ATTEMPT: Final = "/api/guest/exam-links/{code}/attempts/{attemptId}"
+    SAVE_GUEST_ANSWERS: Final = "/api/guest/exam-links/{code}/attempts/{attemptId}/answers"
+    HAND_IN_GUEST_ATTEMPT: Final = "/api/guest/exam-links/{code}/attempts/{attemptId}/hand-in"
+    RECORD_GUEST_LEAVES: Final = "/api/guest/exam-links/{code}/attempts/{attemptId}/leaves"
+    GET_GUEST_PICTURE: Final = (
+        "/api/guest/exam-links/{code}/attempts/{attemptId}/pictures/{mediaId}"
+    )
+    GET_GUEST_ATTEMPT_RESULT: Final = "/api/guest/exam-links/{code}/attempts/{attemptId}/result"
+    CREATE_GUEST: Final = "/api/guest/exam-links/{code}/guests"
 
 
 class InboxPaths:
@@ -109,6 +190,15 @@ class LearnerCoursePaths:
     GET_COURSE_1: Final = "/api/learn/courses/{code}"
 
 
+class LiveChallengePaths:
+    """Paths of the ``live-challenge`` operations."""
+
+    LIST_LIVE_CHALLENGES: Final = "/api/live-challenges"
+    CREATE_LIVE_CHALLENGE: Final = "/api/live-challenges"
+    GET_LIVE_CHALLENGE: Final = "/api/live-challenges/{id}"
+    ISSUE_LIVE_CHALLENGE_TICKET: Final = "/api/live-challenges/{id}/tickets"
+
+
 class MaintenancePaths:
     """Paths of the ``maintenance`` operations."""
 
@@ -124,6 +214,25 @@ class MediaPaths:
     GET_MEDIA_URL: Final = "/api/media/{id}/url"
 
 
+class MyAssignmentPaths:
+    """Paths of the ``my-assignment`` operations."""
+
+    LIST_MY_ASSIGNMENTS: Final = "/api/me/assignments"
+    COUNT_MY_ASSIGNMENTS: Final = "/api/me/assignments/counts"
+    GET_MY_EXAM_ASSIGNMENT: Final = "/api/me/assignments/{roundId}"
+
+
+class MyAttemptPaths:
+    """Paths of the ``my-attempt`` operations."""
+
+    START_MY_ATTEMPT: Final = "/api/me/assignments/{roundId}/attempts"
+    GET_MY_ATTEMPT: Final = "/api/me/attempts/{attemptId}"
+    SAVE_MY_ANSWERS: Final = "/api/me/attempts/{attemptId}/answers"
+    HAND_IN_MY_ATTEMPT: Final = "/api/me/attempts/{attemptId}/hand-in"
+    RECORD_MY_LEAVES: Final = "/api/me/attempts/{attemptId}/leaves"
+    GET_MY_ATTEMPT_RESULT: Final = "/api/me/attempts/{attemptId}/result"
+
+
 class MyCapabilitiesPaths:
     """Paths of the ``my-capabilities`` operations."""
 
@@ -135,6 +244,45 @@ class MyClassPaths:
 
     LIST_MY_CLASSES: Final = "/api/me/classes"
     GET_MY_CLASS: Final = "/api/me/classes/{id}"
+    LIST_MY_CLASSMATES: Final = "/api/me/classes/{id}/classmates"
+
+
+class MyClassPostPaths:
+    """Paths of the ``my-class-post`` operations."""
+
+    GET_MY_CLASS_POST: Final = "/api/me/class-posts/{id}"
+    LIST_MY_CLASS_POSTS: Final = "/api/me/classes/{id}/posts"
+
+
+class MyExamLinkPaths:
+    """Paths of the ``my-exam-link`` operations."""
+
+    GET_MY_EXAM_LINK: Final = "/api/me/exam-links/{code}"
+    START_MY_LINK_ATTEMPT: Final = "/api/me/exam-links/{code}/attempts"
+
+
+class MyLiveChallengePaths:
+    """Paths of the ``my-live-challenge`` operations."""
+
+    LIST_MY_LIVE_CHALLENGES: Final = "/api/me/live-challenges"
+    GET_MY_LIVE_CHALLENGE: Final = "/api/me/live-challenges/{id}"
+
+
+class MyResultPaths:
+    """Paths of the ``my-result`` operations."""
+
+    LIST_MY_RESULTS: Final = "/api/me/results"
+    COUNT_MY_RESULTS: Final = "/api/me/results/counts"
+
+
+class MyVideoAssignmentPaths:
+    """Paths of the ``my-video-assignment`` operations."""
+
+    GET_MY_VIDEO_ASSIGNMENT: Final = "/api/me/video-assignments/{id}"
+    ANSWER_LESSON_SENTENCE: Final = "/api/me/video-assignments/{id}/sentences/{cueIndex}/answers"
+    WATCH_LESSON_SENTENCE: Final = "/api/me/video-assignments/{id}/sentences/{cueIndex}/watched"
+    SAVE_LESSON_WORD: Final = "/api/me/video-assignments/{id}/words/{wordId}"
+    REMOVE_LESSON_WORD: Final = "/api/me/video-assignments/{id}/words/{wordId}"
 
 
 class NotificationPaths:
@@ -274,6 +422,32 @@ class UserAdminPaths:
     REVOKE_SESSIONS: Final = "/api/admin/users/{id}/sessions/revoke"
     REVOKE_SESSION: Final = "/api/admin/users/{id}/sessions/{sessionId}/revoke"
     SUSPEND: Final = "/api/admin/users/{id}/suspend"
+
+
+class VideoAssignmentPaths:
+    """Paths of the ``video-assignment`` operations."""
+
+    LIST_CLASS_VIDEO_ASSIGNMENTS: Final = "/api/video-assignments"
+    GET_CLASS_CARD_FIGURES: Final = "/api/video-assignments/card-figures"
+    GET_VIDEO_ASSIGNMENT: Final = "/api/video-assignments/{id}"
+    REMIND_VIDEO_ASSIGNMENT: Final = "/api/video-assignments/{id}/reminders"
+    LIST_ASSIGNMENT_STUDENTS: Final = "/api/video-assignments/{id}/students"
+    GET_ASSIGNMENT_STUDENT: Final = "/api/video-assignments/{id}/students/{studentId}"
+    LIST_LESSON_ASSIGNMENTS: Final = "/api/video-lessons/{id}/assignments"
+    ASSIGN_VIDEO_LESSON: Final = "/api/video-lessons/{id}/assignments"
+
+
+class VideoLessonPaths:
+    """Paths of the ``video-lesson`` operations."""
+
+    LIST_VIDEO_LESSONS: Final = "/api/video-lessons"
+    CREATE_VIDEO_LESSON: Final = "/api/video-lessons"
+    GET_VIDEO_LESSON_TOTALS: Final = "/api/video-lessons/totals"
+    GET_VIDEO_LESSON: Final = "/api/video-lessons/{id}"
+    SAVE_VIDEO_LESSON_DRAFT: Final = "/api/video-lessons/{id}/draft"
+    DISCARD_VIDEO_LESSON_DRAFT: Final = "/api/video-lessons/{id}/draft"
+    RECORD_VIDEO_LESSON_EMBEDDING: Final = "/api/video-lessons/{id}/embedding"
+    SAVE_VIDEO_LESSON: Final = "/api/video-lessons/{id}/revisions"
 
 
 class VideoLibraryPaths:

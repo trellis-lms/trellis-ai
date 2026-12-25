@@ -12,13 +12,28 @@ from trellis_sdk.generated.resources.auth import AuthResource
 from trellis_sdk.generated.resources.caption_source import CaptionSourceResource
 from trellis_sdk.generated.resources.class_ import ClassResource
 from trellis_sdk.generated.resources.class_invite import ClassInviteResource
+from trellis_sdk.generated.resources.class_post import ClassPostResource
 from trellis_sdk.generated.resources.course import CourseResource
+from trellis_sdk.generated.resources.exam_attempt import ExamAttemptResource
+from trellis_sdk.generated.resources.exam_round import ExamRoundResource
+from trellis_sdk.generated.resources.exam_round_link import ExamRoundLinkResource
+from trellis_sdk.generated.resources.exam_round_participant import ExamRoundParticipantResource
+from trellis_sdk.generated.resources.gradebook import GradebookResource
+from trellis_sdk.generated.resources.guest_exam_link import GuestExamLinkResource
 from trellis_sdk.generated.resources.inbox import InboxResource
 from trellis_sdk.generated.resources.learner_course import LearnerCourseResource
+from trellis_sdk.generated.resources.live_challenge import LiveChallengeResource
 from trellis_sdk.generated.resources.maintenance import MaintenanceResource
 from trellis_sdk.generated.resources.media import MediaResource
+from trellis_sdk.generated.resources.my_assignment import MyAssignmentResource
+from trellis_sdk.generated.resources.my_attempt import MyAttemptResource
 from trellis_sdk.generated.resources.my_capabilities import MyCapabilitiesResource
 from trellis_sdk.generated.resources.my_class import MyClassResource
+from trellis_sdk.generated.resources.my_class_post import MyClassPostResource
+from trellis_sdk.generated.resources.my_exam_link import MyExamLinkResource
+from trellis_sdk.generated.resources.my_live_challenge import MyLiveChallengeResource
+from trellis_sdk.generated.resources.my_result import MyResultResource
+from trellis_sdk.generated.resources.my_video_assignment import MyVideoAssignmentResource
 from trellis_sdk.generated.resources.notification import NotificationResource
 from trellis_sdk.generated.resources.ops import OpsResource
 from trellis_sdk.generated.resources.permission import PermissionResource
@@ -34,6 +49,8 @@ from trellis_sdk.generated.resources.review_study import ReviewStudyResource
 from trellis_sdk.generated.resources.role_grant import RoleGrantResource
 from trellis_sdk.generated.resources.security_event import SecurityEventResource
 from trellis_sdk.generated.resources.user_admin import UserAdminResource
+from trellis_sdk.generated.resources.video_assignment import VideoAssignmentResource
+from trellis_sdk.generated.resources.video_lesson import VideoLessonResource
 from trellis_sdk.generated.resources.video_library import VideoLibraryResource
 from trellis_sdk.generated.resources.video_practice import VideoPracticeResource
 from trellis_sdk.generated.resources.video_practice_history import VideoPracticeHistoryResource
@@ -80,8 +97,36 @@ class GeneratedResources:
         return ClassInviteResource(self.http)
 
     @cached_property
+    def class_post(self) -> ClassPostResource:
+        return ClassPostResource(self.http)
+
+    @cached_property
     def course(self) -> CourseResource:
         return CourseResource(self.http)
+
+    @cached_property
+    def exam_attempt(self) -> ExamAttemptResource:
+        return ExamAttemptResource(self.http)
+
+    @cached_property
+    def exam_round(self) -> ExamRoundResource:
+        return ExamRoundResource(self.http)
+
+    @cached_property
+    def exam_round_link(self) -> ExamRoundLinkResource:
+        return ExamRoundLinkResource(self.http)
+
+    @cached_property
+    def exam_round_participant(self) -> ExamRoundParticipantResource:
+        return ExamRoundParticipantResource(self.http)
+
+    @cached_property
+    def gradebook(self) -> GradebookResource:
+        return GradebookResource(self.http)
+
+    @cached_property
+    def guest_exam_link(self) -> GuestExamLinkResource:
+        return GuestExamLinkResource(self.http)
 
     @cached_property
     def inbox(self) -> InboxResource:
@@ -92,6 +137,10 @@ class GeneratedResources:
         return LearnerCourseResource(self.http)
 
     @cached_property
+    def live_challenge(self) -> LiveChallengeResource:
+        return LiveChallengeResource(self.http)
+
+    @cached_property
     def maintenance(self) -> MaintenanceResource:
         return MaintenanceResource(self.http)
 
@@ -100,12 +149,40 @@ class GeneratedResources:
         return MediaResource(self.http)
 
     @cached_property
+    def my_assignment(self) -> MyAssignmentResource:
+        return MyAssignmentResource(self.http)
+
+    @cached_property
+    def my_attempt(self) -> MyAttemptResource:
+        return MyAttemptResource(self.http)
+
+    @cached_property
     def my_capabilities(self) -> MyCapabilitiesResource:
         return MyCapabilitiesResource(self.http)
 
     @cached_property
     def my_class(self) -> MyClassResource:
         return MyClassResource(self.http)
+
+    @cached_property
+    def my_class_post(self) -> MyClassPostResource:
+        return MyClassPostResource(self.http)
+
+    @cached_property
+    def my_exam_link(self) -> MyExamLinkResource:
+        return MyExamLinkResource(self.http)
+
+    @cached_property
+    def my_live_challenge(self) -> MyLiveChallengeResource:
+        return MyLiveChallengeResource(self.http)
+
+    @cached_property
+    def my_result(self) -> MyResultResource:
+        return MyResultResource(self.http)
+
+    @cached_property
+    def my_video_assignment(self) -> MyVideoAssignmentResource:
+        return MyVideoAssignmentResource(self.http)
 
     @cached_property
     def notification(self) -> NotificationResource:
@@ -166,6 +243,14 @@ class GeneratedResources:
     @cached_property
     def user_admin(self) -> UserAdminResource:
         return UserAdminResource(self.http)
+
+    @cached_property
+    def video_assignment(self) -> VideoAssignmentResource:
+        return VideoAssignmentResource(self.http)
+
+    @cached_property
+    def video_lesson(self) -> VideoLessonResource:
+        return VideoLessonResource(self.http)
 
     @cached_property
     def video_library(self) -> VideoLibraryResource:

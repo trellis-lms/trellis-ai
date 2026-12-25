@@ -46,6 +46,7 @@ from trellis_video_transcript.translation.model import (
     TranslatedBatch,
     TranslationFailureCode,
     WordMeaning,
+    fits_backend_text,
 )
 from trellis_video_transcript.translation.prompt import (
     SYSTEM_PROMPT,
@@ -178,9 +179,9 @@ def _usable_words(
         word, meaning = entry.word.strip(), entry.meaning.strip()
         if (
             0 <= entry.line < len(lines)
-            and 0 < len(word) <= MAX_WORD_CHARS
+            and fits_backend_text(word, MAX_WORD_CHARS)
             and word.casefold() in lines[entry.line].casefold()
-            and 0 < len(meaning) <= MAX_MEANING_CHARS
+            and fits_backend_text(meaning, MAX_MEANING_CHARS)
         ):
             usable.append(WordMeaning(word, meaning, entry.line))
     if len(usable) < len(answered):

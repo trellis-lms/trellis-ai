@@ -23,7 +23,15 @@ class InboxResource:
         first: int | None = None,
         after: str | None = None,
         unread: bool | None = None,
-        kind: Literal["STUDENT_JOINED", "ROUND_OPENED", "REMINDER", "RESULT_RELEASED", "HAND_IN"]
+        kind: Literal[
+            "STUDENT_JOINED",
+            "ROUND_OPENED",
+            "REMINDER",
+            "RESULT_RELEASED",
+            "HAND_IN",
+            "CLASS_POST",
+            "LIVE_CHALLENGE_OPEN",
+        ]
         | None = None,
     ) -> InboxPage:
         """``GET /api/notification-inbox/items``."""
@@ -57,7 +65,7 @@ class InboxResource:
     def stream_inbox(self) -> str:
         """``GET /api/notification-inbox/stream``."""
         response = self._http.request(HttpMethod.GET, InboxPaths.STREAM_INBOX)
-        return response.text
+        return response.content.decode()
 
     def get_unread_count(self) -> UnreadCountView:
         """``GET /api/notification-inbox/unread-count``."""
