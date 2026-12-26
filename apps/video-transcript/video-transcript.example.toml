@@ -40,6 +40,11 @@ request_timeout_s = 15.0
 max_segments = 5000
 # Caption lines are joined into whole sentences before they are reported.
 # join_sentences = true   # the default
+# Automatic tracks without punctuation are punctuated first (needs the "punctuation" extra; the
+# model, about 235 MB, is downloaded for the first such track into HF_HOME: keep that folder
+# writable and on a volume in a container). Also needs ORT_DISABLE_TELEMETRY=1 in the environment,
+# which the image sets.
+# restore_punctuation = true   # the default
 
 [health]
 enabled = true

@@ -28,7 +28,8 @@ from trellis_video_transcript.errors import (
     SourceUnavailableError,
     UpstreamUnavailableError,
 )
-from trellis_video_transcript.model import Captions, FailureCode, TranscriptRequest
+from trellis_video_transcript.model import Captions, FailureCode, TrackKind, TranscriptRequest
+from trellis_video_transcript.punctuation import Punctuator
 from trellis_video_transcript.sources.base import CaptionSource, Provider, SourceName
 from trellis_video_transcript.sources.ledger import (
     Admission,
@@ -135,8 +136,10 @@ class CaptionSourceRouter:
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
         *,
         whole_sentences: bool = True,
+        punctuator: Punctuator | None = None,
     ) -> None:
         self._whole_sentences = whole_sentences
+        self._punctuator = punctuator
         self._catalog = catalog
         self._ledger = ledger or NoLedger()
         self._now = now
@@ -218,7 +221,7 @@ class CaptionSourceRouter:
             else:
                 self._settle(routed, reservation, CallOutcome.SUCCEEDED, started)
                 if self._whole_sentences:
-                    captions = _joined(captions, request)
+                    captions = _joined(captions, request, self._punctuator)
                 _log.info(
                     "captions fetched",
                     video_id=request.video_id,
@@ -288,10 +291,15 @@ class CaptionSourceRouter:
             )
 
 
-def _joined(captions: Captions, request: TranscriptRequest) -> Captions:
+def _joined(
+    captions: Captions, request: TranscriptRequest, punctuator: Punctuator | None = None
+) -> Captions:
     """The captions with whole sentences. A translation follows the source's grouping only when its
     lines are the source's lines; otherwise it is dropped, and the backend can translate again."""
     lines = captions.segments
+    may_be_automatic = captions.kind is TrackKind.GENERATED or not captions.kind_is_known
+    if punctuator is not None and may_be_automatic:
+        lines = punctuator.restore(lines, captions.source_language)
     translation = captions.translation
     if translation is not None and [line.start_ms for line in translation] != [
         line.start_ms for line in lines

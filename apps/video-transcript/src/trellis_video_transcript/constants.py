@@ -72,3 +72,69 @@ JOIN_MAX_DURATION_MS_PUNCTUATED: Final = 15_000
 # A track counts as punctuated with at least one sentence end per this much text on average.
 PUNCTUATED_WORDS_PER_END: Final = 40
 PUNCTUATED_UNSPACED_CHARS_PER_END: Final = 80
+
+# Restoring punctuation in tracks that have none, before the lines are joined.
+PUNCTUATION_MODEL: Final = "1-800-BAD-CODE/punct_cap_seg_47_language"
+# Pinned: the graph, the tokenizer and the label list have to stay in step.
+PUNCTUATION_MODEL_REVISION: Final = "1b9d51fc7989ebc61e844d407d9dadd08ff4ba28"
+PUNCTUATION_GRAPH_FILE: Final = "punct_cap_seg_47lang.onnx"
+PUNCTUATION_TOKENIZER_FILE: Final = "spe_unigram_64k_lowercase_47lang.model"
+PUNCTUATION_CONFIG_FILE: Final = "config.yaml"
+# Read by ONNX Runtime itself: "1" keeps it from sending telemetry to its vendor.
+RUNTIME_TELEMETRY_OFF_VARIABLE: Final = "ORT_DISABLE_TELEMETRY"
+# Labels of the model that put no character into the text.
+PUNCTUATION_NO_MARK_LABELS: Final = frozenset({"<NULL>", "<ACRONYM>"})
+# Subwords shared by two neighbouring windows of a long track.
+PUNCTUATION_WINDOW_OVERLAP: Final = 32
+# The languages the model was trained on; a track in another one is left as it is.
+PUNCTUATION_LANGUAGES: Final = frozenset(
+    {
+        "af",
+        "am",
+        "ar",
+        "bg",
+        "bn",
+        "de",
+        "el",
+        "en",
+        "es",
+        "et",
+        "fa",
+        "fi",
+        "fr",
+        "gu",
+        "hi",
+        "hr",
+        "hu",
+        "id",
+        "is",
+        "it",
+        "ja",
+        "kk",
+        "kn",
+        "ko",
+        "ky",
+        "lt",
+        "lv",
+        "mk",
+        "ml",
+        "mr",
+        "nl",
+        "or",
+        "pa",
+        "pl",
+        "ps",
+        "pt",
+        "ro",
+        "ru",
+        "rw",
+        "so",
+        "sr",
+        "sw",
+        "ta",
+        "te",
+        "tr",
+        "uk",
+        "zh",
+    }
+)

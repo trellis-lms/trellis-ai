@@ -25,6 +25,17 @@ dependencies = [
 # Image builds pick transports with WORKER_EXTRAS (Dockerfile), e.g. "kafka postgres".
 kafka = ["trellis-events[kafka]"]
 postgres = ["trellis-events[postgres]"]
+# Restores punctuation in automatic tracks before sentence joining, e.g. "kafka postgres
+# punctuation". Kept out of the default install: only a running worker needs it.
+punctuation = [
+    # The lock already resolves 2.x for the other model extras.
+    "huggingface-hub>=0.30,<3",
+    "numpy>=2,<3",
+    "onnxruntime>=1.22,<2",
+    "pyyaml>=6,<7",
+    # 0.2.3 returns character offsets without needing protobuf.
+    "sentencepiece>=0.2.3,<1",
+]
 
 [project.entry-points."trellis.workers"]
 video-transcript = "trellis_video_transcript.worker:VideoTranscriptWorker"

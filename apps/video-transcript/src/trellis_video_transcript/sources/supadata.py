@@ -187,6 +187,7 @@ class SupadataCaptionSource:
             # backend reads the spoken language from GENERATED tracks, so claiming it would be
             # wrong; the contract has no "unknown".
             kind=TrackKind.MANUAL,
+            kind_is_known=False,
             source_language=transcript.lang,
             segments=segments.kept,
             translation=None,

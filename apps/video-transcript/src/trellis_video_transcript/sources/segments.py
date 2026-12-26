@@ -143,7 +143,7 @@ def join_sentences(segments: Sequence[Segment], language: str) -> tuple[tuple[in
     if not segments:
         return ()
     unspaced = base_language(language) in UNSPACED_LANGUAGES
-    punctuated = _is_punctuated(segments, unspaced)
+    punctuated = is_punctuated(segments, unspaced)
     if unspaced:
         max_units = JOIN_MAX_UNSPACED_CHARS_PUNCTUATED if punctuated else JOIN_MAX_UNSPACED_CHARS
     else:
@@ -234,7 +234,7 @@ def _units(text: str, unspaced: bool) -> int:
     return len(text) if unspaced else len(text.split())
 
 
-def _is_punctuated(segments: Sequence[Segment], unspaced: bool) -> bool:
+def is_punctuated(segments: Sequence[Segment], unspaced: bool) -> bool:
     """Decided once per track: a stray mark in an automatic track must not widen the limits."""
     ends = sum(len(_SENTENCE_END.findall(line.text)) for line in segments)
     units = sum(_units(line.text, unspaced) for line in segments)

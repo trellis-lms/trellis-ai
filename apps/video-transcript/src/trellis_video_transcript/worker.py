@@ -20,6 +20,7 @@ from trellis_video_transcript.config import ControlMode, VideoTranscriptConfig
 from trellis_video_transcript.constants import MS_PER_SECOND, WORKER_NAME
 from trellis_video_transcript.oembed import OEmbedVideoInfo
 from trellis_video_transcript.outbox import ReportOutbox, ReportStore
+from trellis_video_transcript.punctuation_model import load_punctuator
 from trellis_video_transcript.sink import SdkResultSink
 from trellis_video_transcript.sources.ledger import BackendLedger
 from trellis_video_transcript.sources.policy import PolicyCatalog
@@ -84,17 +85,21 @@ class VideoTranscriptWorker(WorkerDefinition):
 
     @staticmethod
     def _router(config: VideoTranscriptConfig, client: TrellisClient) -> CaptionSourceRouter:
+        wanted = config.join_sentences and config.restore_punctuation
+        punctuator = load_punctuator() if wanted else None
         if config.control is ControlMode.LOCAL:
             _log.warning("caption sources follow the local file: no cap applies, for dry runs only")
             return CaptionSourceRouter(
                 build_local_catalog(config, get_settings()),
                 whole_sentences=config.join_sentences,
+                punctuator=punctuator,
             )
         ledger = BackendLedger(client.caption_source)
         return CaptionSourceRouter(
             PolicyCatalog(client.caption_source, config),
             ledger,
             whole_sentences=config.join_sentences,
+            punctuator=punctuator,
         )
 
     @staticmethod

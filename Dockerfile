@@ -76,7 +76,7 @@ RUN apt-get update \
 RUN groupadd --system --gid 10001 app \
  && useradd --system --uid 10001 --gid app --home-dir /app --shell /usr/sbin/nologin app \
  && install -d -o app -g app -m 0700 /app/state
-# Results waiting to be reported. Mount a named volume here: the anonymous one does not follow a
+# Results waiting to be reported and downloaded models: the only folder the app user can write. Mount a named volume here: the anonymous one does not follow a
 # replaced container.
 VOLUME ["/app/state"]
 WORKDIR /app
@@ -90,6 +90,8 @@ ENV PATH="/app/.venv/bin:${PATH}" \
     PYTHONDONTWRITEBYTECODE=1 \
     TRELLIS_CONTRACTS_DIR=/app/contracts \
     TRELLIS_STATE_DIR=/app/state \
+    HF_HOME=/app/state/huggingface \
+    ORT_DISABLE_TELEMETRY=1 \
     TRELLIS_WORKER_NAME=${WORKER_NAME} \
     TRELLIS_SERVICE_NAME=trellis-worker-${WORKER_NAME}
 USER app
