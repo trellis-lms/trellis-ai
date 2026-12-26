@@ -60,6 +60,13 @@ permission. Install the model runtime with the `model` extra (build with
 The model (about 1.2 GB) is downloaded on first start: set `HF_HOME` to a folder that survives
 restarts, such as `/app/state/hf` in the image.
 
+The video-public-sort worker sorts a public video with the same kind of model, also inside the
+worker (build with `WORKER_PACKAGE=trellis-video-public-sort`, `WORKER_NAME=video-public-sort`,
+`WORKER_EXTRAS="kafka postgres model"`). It reports with the backend user's
+`public-video:classify` permission. For a video of unknown availability it asks a metadata scraper
+on Apify (`TRELLIS_APIFY_TOKEN`, about 0.001 USD a call); only the video's address leaves the
+worker.
+
 The health server runs for every long-running worker (not for `--input` runs, and with `--config`
 only when `[health] enabled = true`). `trellis worker health <name>` exits 0 only when
 `/health/ready` is 200: the poll loop is alive (heartbeat younger than `max.poll.interval.ms`), the

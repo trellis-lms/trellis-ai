@@ -59,6 +59,7 @@ publish, the generated copy lives in `contracts-snapshot/`; see AGENTS.md.
 | `packages/trellis-cli` | the `trellis` command line |
 | `apps/notification-stats` | the sample worker: consumes `notification.published`, counts it exactly once |
 | `apps/transcript-readings` | the `transcript-readings` worker: furigana, pinyin and zhuyin for Japanese and Simplified Chinese transcripts |
+| `apps/video-public-sort` | the `video-public-sort` worker: sorts a public video by kind, topic and level, and reports whether it can be shown |
 | `apps/word-topics` | the `word-topics` worker: sorts a saved word into one of the 18 review topics |
 
 ## Quick start

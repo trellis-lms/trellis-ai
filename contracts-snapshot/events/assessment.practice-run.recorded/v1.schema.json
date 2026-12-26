@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trellis.dev/contracts/events/assessment.practice-run.recorded/v1.schema.json",
+  "title": "PracticeRunRecordedV1",
+  "description": "Payload of assessment.practice-run.recorded v1, emitted by the assessment module when a student's practice of an own question set is recorded, once per run. The learning-content module counts the study day of practisedAt in the learner's time zone.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["practiceSetId", "learnerId", "practisedAt"],
+  "properties": {
+    "practiceSetId": { "type": "string", "pattern": "^[1-9][0-9]*$" },
+    "learnerId": { "type": "string", "pattern": "^[1-9][0-9]*$", "description": "The user id of the student." },
+    "practisedAt": { "type": "string", "format": "date-time", "description": "When the student practised, which may be days before the event." }
+  }
+}

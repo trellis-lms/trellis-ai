@@ -141,6 +141,12 @@ class State(StrEnum):
     HANDED_IN = "HANDED_IN"
 
 
+class Privacy(StrEnum):
+    PUBLIC = "PUBLIC"
+    UNLISTED = "UNLISTED"
+    PRIVATE = "PRIVATE"
+
+
 class Source(StrEnum):
     YOUTUBE = "YOUTUBE"
     DAMI = "DAMI"

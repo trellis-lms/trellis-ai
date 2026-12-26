@@ -15,6 +15,7 @@ dependencies = [
     "trellis-cli",
     "trellis-notification-stats",
     "trellis-transcript-readings",
+    "trellis-video-public-sort",
     "trellis-video-transcript",
     "trellis-word-topics",
 ]
@@ -55,6 +56,7 @@ trellis-rag = { workspace = true }
 trellis-cli = { workspace = true }
 trellis-notification-stats = { workspace = true }
 trellis-transcript-readings = { workspace = true }
+trellis-video-public-sort = { workspace = true }
 trellis-video-transcript = { workspace = true }
 trellis-word-topics = { workspace = true }
 
@@ -130,7 +132,7 @@ quote-style = "double"
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
-mypy_path = "$MYPY_CONFIG_FILE_DIR/packages/trellis-core/src:$MYPY_CONFIG_FILE_DIR/packages/trellis-events/src:$MYPY_CONFIG_FILE_DIR/packages/trellis-sdk/src:$MYPY_CONFIG_FILE_DIR/packages/trellis-cli/src:$MYPY_CONFIG_FILE_DIR/packages/trellis-rag/src:$MYPY_CONFIG_FILE_DIR/apps/notification-stats/src:$MYPY_CONFIG_FILE_DIR/apps/transcript-readings/src:$MYPY_CONFIG_FILE_DIR/apps/video-transcript/src:$MYPY_CONFIG_FILE_DIR/apps/word-topics/src"
+mypy_path = "$MYPY_CONFIG_FILE_DIR/packages/trellis-core/src:$MYPY_CONFIG_FILE_DIR/packages/trellis-events/src:$MYPY_CONFIG_FILE_DIR/packages/trellis-sdk/src:$MYPY_CONFIG_FILE_DIR/packages/trellis-cli/src:$MYPY_CONFIG_FILE_DIR/packages/trellis-rag/src:$MYPY_CONFIG_FILE_DIR/apps/notification-stats/src:$MYPY_CONFIG_FILE_DIR/apps/transcript-readings/src:$MYPY_CONFIG_FILE_DIR/apps/video-public-sort/src:$MYPY_CONFIG_FILE_DIR/apps/video-transcript/src:$MYPY_CONFIG_FILE_DIR/apps/word-topics/src"
 files = ["packages/*/src", "apps/*/src", "tests"]
 explicit_package_bases = true
 disallow_any_explicit = true
@@ -138,9 +140,9 @@ disallow_any_unimported = true
 warn_unreachable = true
 enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool", "possibly-undefined"]
 
-# SudachiPy ships no type stubs; japanese/tokenizer.py declares what it uses of it.
+# Neither ships type stubs; the module that uses each declares what it relies on.
 [[tool.mypy.overrides]]
-module = ["sudachipy"]
+module = ["sudachipy", "py3langid.*"]
 ignore_missing_imports = true
 
 [tool.pydantic-mypy]
@@ -169,7 +171,7 @@ filterwarnings = ["error"]
 xfail_strict = true
 
 [tool.coverage.run]
-source_pkgs = ["trellis_core", "trellis_events", "trellis_sdk", "trellis_rag", "trellis_cli", "trellis_notification_stats", "trellis_transcript_readings", "trellis_video_transcript", "trellis_word_topics"]
+source_pkgs = ["trellis_core", "trellis_events", "trellis_sdk", "trellis_rag", "trellis_cli", "trellis_notification_stats", "trellis_transcript_readings", "trellis_video_public_sort", "trellis_video_transcript", "trellis_word_topics"]
 branch = true
 relative_files = true  # CI tools map paths relative to the repo root
 

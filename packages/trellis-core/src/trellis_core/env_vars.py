@@ -93,9 +93,10 @@ class TrellisSettings(BaseSettings):
     ``video-transcript`` worker (``control = "local"``) only; a deployed worker uses the key saved on
     the admin page. Unset or blank: that source is skipped."""
     apify_token: SecretStr | None = None
-    """Apify API token of the Dami Studio caption source, for a local dry run of the
-    ``video-transcript`` worker (``control = "local"``) only. It spends money on every call.
-    Unset or blank: that source is skipped."""
+    """Apify API token. It spends money on every call: the ``video-transcript`` worker uses it for
+    the Dami Studio caption source (only when ``dami`` is listed in its ``sources``), and the
+    ``video-public-sort`` worker to ask whether a public video can be shown. Unset or blank: those
+    sources are skipped."""
 
     @field_validator(
         "gemini_api_key",

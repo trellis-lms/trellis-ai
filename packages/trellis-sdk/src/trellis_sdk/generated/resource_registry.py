@@ -38,6 +38,7 @@ from trellis_sdk.generated.resources.notification import NotificationResource
 from trellis_sdk.generated.resources.ops import OpsResource
 from trellis_sdk.generated.resources.permission import PermissionResource
 from trellis_sdk.generated.resources.preview import PreviewResource
+from trellis_sdk.generated.resources.public_video import PublicVideoResource
 from trellis_sdk.generated.resources.question import QuestionResource
 from trellis_sdk.generated.resources.question_bank import QuestionBankResource
 from trellis_sdk.generated.resources.question_set import QuestionSetResource
@@ -199,6 +200,10 @@ class GeneratedResources:
     @cached_property
     def preview(self) -> PreviewResource:
         return PreviewResource(self.http)
+
+    @cached_property
+    def public_video(self) -> PublicVideoResource:
+        return PublicVideoResource(self.http)
 
     @cached_property
     def question(self) -> QuestionResource:

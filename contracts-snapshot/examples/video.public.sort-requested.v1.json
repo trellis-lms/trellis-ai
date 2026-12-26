@@ -1,0 +1,23 @@
+{
+  "eventId": "01a1d97f-e500-7d85-a591-84b62830fb11",
+  "eventType": "video.public.sort-requested",
+  "eventVersion": 1,
+  "aggregateType": "PublicVideo",
+  "aggregateId": "dQw4w9WgXcQ",
+  "occurredAt": "2026-12-25T10:00:00Z",
+  "producer": "trellis-backend",
+  "correlationId": "req-9a4b1c7f",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "payload": {
+    "videoId": "dQw4w9WgXcQ",
+    "language": "en",
+    "captionKind": "MANUAL",
+    "title": "A sample talk",
+    "channelName": "Example Channel",
+    "durationSeconds": 612,
+    "availabilityKnown": true,
+    "textSample": "Good morning. Today I want to talk about how we learn.",
+    "sampleEndMs": 5200,
+    "requestedAt": "2026-12-25T10:00:00Z"
+  }
+}
