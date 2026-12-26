@@ -183,9 +183,10 @@ class SupadataCaptionSource:
         if segments.cut:
             _log.warning("transcript truncated", video_id=request.video_id, kept=len(segments.kept))
         return Captions(
-            # The service does not say whether a track is manual or automatic; "generated" keeps
-            # the learner's expectations modest.
-            kind=TrackKind.GENERATED,
+            # The answer has no manual/automatic marker, and may be an uploaded translation. The
+            # backend reads the spoken language from GENERATED tracks, so claiming it would be
+            # wrong; the contract has no "unknown".
+            kind=TrackKind.MANUAL,
             source_language=transcript.lang,
             segments=segments.kept,
             translation=None,
