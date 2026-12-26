@@ -48,6 +48,14 @@ that arrives after the event was acknowledged is logged as an error, not sent to
 With `control = "local"` the worker follows `[worker] sources` and the environment's keys instead,
 with no cap: a dry run on a developer's machine, never a deployment.
 
+Automatic captions without punctuation are punctuated by a model that runs inside the
+video-transcript worker on CPU. Install its runtime with the `punctuation` extra (build with
+`WORKER_EXTRAS="kafka postgres punctuation"`); without it, or with `[worker]
+restore_punctuation = false`, tracks are joined as they come. The model (about 235 MB) is downloaded
+for the first such track into `HF_HOME`, which the image sets under `/app/state`. ONNX Runtime sends
+telemetry to its vendor unless `ORT_DISABLE_TELEMETRY=1`; the image sets it, and without it the
+worker loads no model.
+
 The transcript-readings worker needs no key and no setting of its own. It reads captions and sends
 back their readings with the backend user's `video-transcript:record` permission, and computes them
 inside the worker: no text goes to an outside service. Its image carries the Japanese dictionary

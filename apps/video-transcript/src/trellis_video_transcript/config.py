@@ -52,6 +52,9 @@ class VideoTranscriptConfig(ConfigModel):
     join_sentences: bool = True
     """Join caption lines into whole sentences before reporting them; automatic captions often
     stop mid-sentence."""
+    restore_punctuation: bool = True
+    """Punctuate automatic tracks that have no punctuation before joining them. Needs the
+    ``punctuation`` extra and ``join_sentences``; the model is loaded for the first such track."""
 
     @field_validator("sources")
     @classmethod

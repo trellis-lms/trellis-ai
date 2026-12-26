@@ -72,6 +72,9 @@ class Captions:
     translation: tuple[Segment, ...] | None
     source: str | None = None
     """The backend's name of the caption source that delivered."""
+    kind_is_known: bool = True
+    """False when the source does not say whether a track is automatic; ``kind`` is then only what
+    the backend is told."""
 
 
 @dataclass(frozen=True)
