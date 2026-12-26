@@ -319,6 +319,13 @@ class PreviewPaths:
     END: Final = "/api/previews/{id}"
 
 
+class PublicVideoPaths:
+    """Paths of the ``public-video`` operations."""
+
+    LIST_PUBLIC_VIDEOS: Final = "/api/videos/public"
+    RECORD_VIDEO_GROUPS: Final = "/api/videos/public/{videoId}/groups"
+
+
 class QuestionPaths:
     """Paths of the ``question`` operations."""
 

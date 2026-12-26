@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trellis.dev/contracts/events/video.public.sort-requested/v1.schema.json",
+  "title": "VideoPublicSortRequestedV1",
+  "description": "Payload of video.public.sort-requested v1, emitted by the learning-content module once per video when it has a ready transcript and is not known to be unlisted, private, not embeddable or age restricted. The worker sorts the video by these fields and answers through PUT /api/videos/public/{videoId}/groups, not through an event; when availabilityKnown is false it also reports the availability there.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "videoId",
+    "language",
+    "captionKind",
+    "title",
+    "channelName",
+    "durationSeconds",
+    "availabilityKnown",
+    "textSample",
+    "sampleEndMs",
+    "requestedAt"
+  ],
+  "properties": {
+    "videoId": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{11}$"
+    },
+    "language": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+    },
+    "captionKind": {
+      "type": "string",
+      "enum": [
+        "MANUAL",
+        "GENERATED"
+      ]
+    },
+    "title": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "channelName": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "durationSeconds": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0
+    },
+    "availabilityKnown": {
+      "type": "boolean"
+    },
+    "textSample": {
+      "type": "string",
+      "maxLength": 6000
+    },
+    "sampleEndMs": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "requestedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

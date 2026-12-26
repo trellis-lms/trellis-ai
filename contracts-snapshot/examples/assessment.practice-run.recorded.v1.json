@@ -1,0 +1,16 @@
+{
+  "eventId": "01a1d97f-e500-7d85-a591-84b62830fb13",
+  "eventType": "assessment.practice-run.recorded",
+  "eventVersion": 1,
+  "aggregateType": "PracticeRun",
+  "aggregateId": "1001",
+  "occurredAt": "2026-12-25T10:00:00Z",
+  "producer": "trellis-backend",
+  "correlationId": "req-5a1e8c3b",
+  "traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01",
+  "payload": {
+    "practiceSetId": "42",
+    "learnerId": "7",
+    "practisedAt": "2026-12-25T09:58:12Z"
+  }
+}

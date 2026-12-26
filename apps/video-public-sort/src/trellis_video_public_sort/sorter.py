@@ -1,0 +1,29 @@
+"""Every group of one video."""
+
+from trellis_video_public_sort.classifier import VideoClassifier
+from trellis_video_public_sort.language import LanguageDetector
+from trellis_video_public_sort.level import LevelEstimator
+from trellis_video_public_sort.model import SortedVideo, VideoToSort
+
+
+class VideoSorter:
+    def __init__(
+        self,
+        classifier: VideoClassifier,
+        levels: LevelEstimator,
+        languages: LanguageDetector,
+    ) -> None:
+        self._classifier = classifier
+        self._levels = levels
+        self._languages = languages
+
+    def sort(self, video: VideoToSort) -> SortedVideo:
+        kind, topic = self._classifier.classify(video)
+        return SortedVideo(
+            kind=kind,
+            topic=topic,
+            level=self._levels.estimate(video),
+            # An uploaded track can be a translation, so its language says nothing about the speech.
+            # Neither availability source reports the audio's language.
+            spoken_language=None if video.manual_captions else self._languages.detect(video.text),
+        )
