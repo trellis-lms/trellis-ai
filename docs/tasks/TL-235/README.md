@@ -12,7 +12,7 @@ trellis-backend. Length band and caption kind are the backend's own.
 | Topic | the same, over the 18 review topics, lead ≥ 0.10 | none |
 | Level | C1 when ≥ 150 words a minute **and** ≥ 15% of words outside the 2,000 most common (en, es, it, pt, ru) | none; no other level is assigned |
 | Availability | only when `availabilityKnown` is false: what the Apify actor `api-center/youtube-scraper` says | nothing is reported; retried, then DLQ |
-| Spoken language | only for `GENERATED` tracks: `py3langid` on the caption text, probability ≥ 0.99. Neither Supadata nor the Apify actor reports the audio language | omitted; a `MANUAL` track can be a translation |
+| Spoken language | only for `GENERATED` tracks: `py3langid` on the caption text, probability ≥ 0.99. Neither Supadata nor the Apify actor reports the audio language. Supadata does not say whether a track is automatic, so its tracks arrive as `MANUAL` | omitted; a `MANUAL` track can be a translation |
 
 No title, or under 200 characters of speech: no kind and no topic.
 
@@ -45,6 +45,7 @@ Limits of this:
   Lower levels need a labelled set and probably another signal.
 - A translated subtitle track is detected as the language of the translation (2 of 37: an English
   talk with Russian subtitles, a Portuguese lesson with English ones). The hosted caption service
-  does not say whether a track was uploaded, so such a track can arrive marked as automatic.
+  does not say whether a track was uploaded, so all its tracks are marked `MANUAL` and give no
+  spoken language, automatic ones included.
 - Privacy, embedding and age limit come from the actor's published output. It has not been run: no
   Apify key yet. Supadata's video metadata has none of the three fields.
