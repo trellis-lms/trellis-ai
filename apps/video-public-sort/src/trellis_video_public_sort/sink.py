@@ -20,6 +20,10 @@ class GroupSink(Protocol):
         """Writes availability and nothing else; an unknown value keeps the stored one."""
         ...
 
+    def defer_availability(self, video_id: str) -> None:
+        """The check was not made; the backend asks again the next day."""
+        ...
+
 
 def _availability_body(availability: Availability) -> dict[str, object]:
     return {
@@ -49,3 +53,6 @@ class SdkGroupSink:
     def send_availability(self, video_id: str, availability: Availability) -> None:
         body = AvailabilityRequest.model_validate(_availability_body(availability))
         self._resource.record_video_availability(video_id, body)
+
+    def defer_availability(self, video_id: str) -> None:
+        self._resource.defer_video_availability(video_id)

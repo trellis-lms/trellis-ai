@@ -43,9 +43,9 @@ class TranscriptRequest:
     event_id: str = ""
     attempt: int = 1
     """With ``event_id``, names one paid call, so a repeated reservation counts once."""
-    request_attempt: int | None = None
+    request_attempt: int = 1
     """The backend's count of requests for this transcript, echoed with the result so that an
-    answer to an earlier request is refused. ``None`` on events without it."""
+    answer to an earlier request is refused."""
 
 
 @dataclass(frozen=True)

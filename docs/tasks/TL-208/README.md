@@ -1,9 +1,9 @@
 # TL-208 — [AI] Transcript source registry: youtube-transcript-api, Apify Dami / Streamers / deAPI, daily spend cap
 
-Jira: [TL-208](https://tama-nguyen.atlassian.net/browse/TL-208). Status: In Progress, 2026-12-23.
-Repository: trellis-ai. Phase A is merged (PR 13). Phase C is on branch `feat/TL-208-worker-policy`.
-Phase E (Streamers and deAPI adapters) keeps the task open. The live Dami dry run of phase A still
-needs the owner's Apify token.
+Jira: [TL-208](https://tama-nguyen.atlassian.net/browse/TL-208). Status: Done (Jira, checked
+2026-12-27).
+Repository: trellis-ai. Phase A (PR 13, `bd89afc`) and phase C (PR 14, `03901fc`) are on `main`.
+Phase E (Streamers and deAPI adapters) is not built; the admin page shows those two as coming.
 
 Phase C follows §12.5 of `docs/tasks/TL-207/caption-sources-backend-plan.md` in trellis-backend: the
 worker reads the policy and keys, reserves and settles each call, and reports cool-downs and refused

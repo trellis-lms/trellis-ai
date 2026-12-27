@@ -90,6 +90,13 @@ class PublicVideoResource:
             json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
         )
 
+    def defer_video_availability(self, video_id: str) -> None:
+        """``PUT /api/videos/public/{videoId}/availability/deferral``."""
+        self._http.request(
+            HttpMethod.PUT,
+            PublicVideoPaths.DEFER_VIDEO_AVAILABILITY.format(videoId=quote(str(video_id), safe="")),
+        )
+
     def record_video_groups(self, video_id: str, body: RecordVideoGroupsRequest) -> VideoGroupsView:
         """``PUT /api/videos/public/{videoId}/groups``."""
         response = self._http.request(

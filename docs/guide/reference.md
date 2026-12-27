@@ -72,8 +72,12 @@ The video-public-sort worker sorts a public video with the same kind of model, a
 worker (build with `WORKER_PACKAGE=trellis-video-public-sort`, `WORKER_NAME=video-public-sort`,
 `WORKER_EXTRAS="kafka postgres model"`). It reports with the backend user's
 `public-video:classify` permission. For a video of unknown availability it asks a metadata scraper
-on Apify (`TRELLIS_APIFY_TOKEN`, about 0.001 USD a call); only the video's address leaves the
-worker.
+on Apify, paid with the Apify account connected on the backend's admin page (read like the
+transcript worker reads it, about 0.001 USD a call); only the video's address leaves the worker.
+Each run is reserved against the backend's `AVAILABILITY` daily cap before it starts and settled
+after it (`trellis_sdk.spend`). With the cap used up or no account connected no run is started and
+the worker asks the backend to put the check off to the next UTC day; with the backend unreachable or
+the source switched off the event is retried and then ends in the DLQ.
 
 The health server runs for every long-running worker (not for `--input` runs, and with `--config`
 only when `[health] enabled = true`). `trellis worker health <name>` exits 0 only when

@@ -18,6 +18,7 @@ class Kind3(StrEnum):
     LIMITED = "LIMITED"
     KEY_SAVED = "KEY_SAVED"
     KEY_REMOVED = "KEY_REMOVED"
+    REQUEST_LIMIT = "REQUEST_LIMIT"
 
 
 class Provider(StrEnum):
@@ -31,6 +32,7 @@ class Source(StrEnum):
     SUPADATA = "SUPADATA"
     STREAMERS = "STREAMERS"
     DEAPI = "DEAPI"
+    AVAILABILITY = "AVAILABILITY"
 
 
 class CaptionChangeView(BaseModel):
@@ -121,6 +123,7 @@ class CaptionSourcesView(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
+    daily_requests_per_user: Annotated[int, Field(alias="dailyRequestsPerUser")]
     keys: list[CaptionProviderKeyView]
     sources: list[CaptionSourceView]
     today: list[CaptionSourceActivityView]
@@ -173,6 +176,7 @@ class SaveCaptionPolicyRequest(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
+    daily_requests_per_user: Annotated[int | None, Field(alias="dailyRequestsPerUser")] = None
     sources: Annotated[list[CaptionSourceItem], Field(max_length=20, min_length=0)]
 
 

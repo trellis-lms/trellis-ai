@@ -23,6 +23,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Final, Protocol
 
 from trellis_core.logs import get_logger
+from trellis_sdk.spend import Admission, CallOutcome, Reservation
 from trellis_video_transcript.errors import (
     CaptionsRefusedError,
     SourceUnavailableError,
@@ -31,14 +32,7 @@ from trellis_video_transcript.errors import (
 from trellis_video_transcript.model import Captions, FailureCode, TrackKind, TranscriptRequest
 from trellis_video_transcript.punctuation import Punctuator
 from trellis_video_transcript.sources.base import CaptionSource, Provider, SourceName
-from trellis_video_transcript.sources.ledger import (
-    Admission,
-    Call,
-    CallLedger,
-    CallOutcome,
-    NoLedger,
-    Reservation,
-)
+from trellis_video_transcript.sources.ledger import Call, CallLedger, NoLedger
 from trellis_video_transcript.sources.segments import (
     apply_groups,
     join_sentences,

@@ -4,7 +4,6 @@ from collections.abc import Callable
 
 from pydantic import SecretStr
 
-from trellis_core.env_vars import get_settings
 from trellis_core.json_types import JsonObject
 from trellis_core.plugins import SupportStatus, plugin
 from trellis_events.generated import (
@@ -15,8 +14,13 @@ from trellis_events.inbox.base import InboxGuard
 from trellis_events.inbox.memory import InMemoryInboxGuard
 from trellis_events.worker import WorkerContext, WorkerDefinition, WorkerParts
 from trellis_sdk.client import TrellisClient
+from trellis_sdk.spend import CallBudget
 from trellis_video_public_sort.action import SortPublicVideo
-from trellis_video_public_sort.availability.registry import AvailabilityLookup, build_lookup
+from trellis_video_public_sort.availability.registry import (
+    AvailabilityLookup,
+    SavedKeys,
+    build_lookup,
+)
 from trellis_video_public_sort.classifier import VideoClassifier
 from trellis_video_public_sort.config import VideoPublicSortConfig
 from trellis_video_public_sort.constants import WORKER_NAME
@@ -43,7 +47,11 @@ class VideoPublicSortWorker(WorkerDefinition):
         config = VideoPublicSortConfig.model_validate(worker_config)
         # Fails fast with a ConfigurationError (exit 78) when the backend credentials are missing.
         client = TrellisClient.from_env()
-        availability = build_lookup(config.sources, get_settings())
+        availability = build_lookup(
+            config.sources,
+            SavedKeys(client.caption_source),
+            CallBudget(client.caption_source),
+        )
         # Loaded here so the worker is not ready before it can sort.
         sorter = VideoSorter(
             VideoClassifier(

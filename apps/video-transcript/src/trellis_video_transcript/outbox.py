@@ -207,11 +207,11 @@ class ReportOutbox:
         report = self._store.get(transcript_id)
         return report is not None and report.reusable
 
-    def discard_superseded(self, transcript_id: str, attempt: int | None) -> None:
+    def discard_superseded(self, transcript_id: str, attempt: int) -> None:
         """Drops a stored result of an earlier request: the backend would refuse it, and an old
         refusal must not stand in for a fetch with the sources as they are now."""
         report = self._store.get(transcript_id)
-        if report is None or attempt is None:
+        if report is None:
             return
         try:
             stored = RecordTranscriptResultRequest.model_validate_json(report.body).attempt
@@ -222,7 +222,7 @@ class ReportOutbox:
             _log.info("superseded report dropped", transcript_id=transcript_id, attempt=attempt)
 
     def submit(
-        self, transcript_id: str, event_id: str, attempt: int | None, result: TranscriptResult
+        self, transcript_id: str, event_id: str, attempt: int, result: TranscriptResult
     ) -> None:
         """Stores ``result`` and tries to send it. Returns with it delivered or pending.
 
@@ -350,7 +350,7 @@ class ReportOutbox:
         )
 
 
-def _request_body(result: TranscriptResult, attempt: int | None) -> RecordTranscriptResultRequest:
+def _request_body(result: TranscriptResult, attempt: int) -> RecordTranscriptResultRequest:
     try:
         return RecordTranscriptResultRequest.model_validate(
             {**result.to_body(), "attempt": attempt}

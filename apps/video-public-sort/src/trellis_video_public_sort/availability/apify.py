@@ -5,6 +5,8 @@ a run that has nothing to save.
 Actor input and output: https://apify.com/thenetaji/youtube-video-details-scraper
 """
 
+import time
+import uuid
 from collections.abc import Sequence
 from http import HTTPStatus
 from typing import Final
@@ -13,11 +15,18 @@ import httpx
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, TypeAdapter, ValidationError
 
 from trellis_sdk.generated.models.common import Privacy
-from trellis_video_public_sort.availability.base import Availability, AvailabilityUnknownError
+from trellis_sdk.spend import Admission, CallBudget, CallOutcome, Reservation
+from trellis_video_public_sort.availability.base import (
+    Availability,
+    AvailabilityDeferredError,
+    AvailabilityUnknownError,
+)
 from trellis_video_public_sort.constants import (
     APIFY_BEARER_PREFIX,
+    APIFY_CALL_CEILING_MICROS,
     APIFY_MAX_CHARGE_USD,
     APIFY_REFERENCE_VIDEO_ID,
+    APIFY_RESULT_PRICE_MICROS,
     APIFY_RUN_URL,
     APIFY_TIMEOUT_S,
 )
@@ -25,6 +34,8 @@ from trellis_video_public_sort.constants import (
 _OK_STATUSES: Final = frozenset({HTTPStatus.OK, HTTPStatus.CREATED})
 # How the platform answers a synchronous call whose run failed.
 _RUN_FAILED_STATUS: Final = HTTPStatus.BAD_REQUEST
+_SPEND_SOURCE: Final = "AVAILABILITY"
+_NANOS_PER_MS: Final = 1_000_000
 
 
 class _Item(BaseModel):
@@ -59,7 +70,13 @@ def _availability(item: _Item) -> Availability | None:
 
 
 class ApifyAvailabilitySource:
-    def __init__(self, token: SecretStr, transport: httpx.BaseTransport | None = None) -> None:
+    def __init__(
+        self,
+        token: SecretStr,
+        budget: CallBudget,
+        transport: httpx.BaseTransport | None = None,
+    ) -> None:
+        self._budget = budget
         # The token travels only in this header, never in the URL, so it cannot reach a log line.
         self._client = httpx.Client(
             timeout=APIFY_TIMEOUT_S,
@@ -87,7 +104,16 @@ class ApifyAvailabilitySource:
         return Availability(privacy=Privacy.PRIVATE, embeddable=None, age_restricted=None)
 
     def _run(self, video_ids: Sequence[str]) -> dict[str, _Item] | None:
-        """The items by video id, or ``None`` when the run failed."""
+        """The items by video id, or ``None`` when the run failed. Every run is reserved against
+        the daily cap first, and without that none is started."""
+        reservation = self._budget.reserve(
+            _SPEND_SOURCE, f"availability:{uuid.uuid4().hex}", APIFY_CALL_CEILING_MICROS
+        )
+        if reservation.admission is Admission.CAPPED:
+            raise AvailabilityDeferredError("today's spend cap is used up")
+        if reservation.admission is not Admission.GRANTED:
+            raise AvailabilityUnknownError("the spend could not be reserved")
+        started = time.monotonic_ns()
         try:
             response = self._client.post(
                 APIFY_RUN_URL,
@@ -95,8 +121,19 @@ class ApifyAvailabilitySource:
                 json={"videoIds": list(video_ids)},
             )
         except httpx.HTTPError as exc:
+            outcome = (
+                CallOutcome.TIMEOUT
+                if isinstance(exc, httpx.TimeoutException)
+                else CallOutcome.FAILED
+            )
+            # Nobody knows what an unclear call was charged, so the reserved ceiling stays.
+            self._settle(reservation, outcome, APIFY_CALL_CEILING_MICROS, started)
             # str(exc) can quote the request URL; only the class name is safe to report.
             raise AvailabilityUnknownError(type(exc).__name__) from exc
+        if response.status_code == HTTPStatus.TOO_MANY_REQUESTS:
+            self._settle(reservation, CallOutcome.RATE_LIMITED, 0, started)
+        elif response.status_code not in _OK_STATUSES:
+            self._settle(reservation, CallOutcome.FAILED, APIFY_CALL_CEILING_MICROS, started)
         if response.status_code == _RUN_FAILED_STATUS:
             return None
         if response.status_code not in _OK_STATUSES:
@@ -104,5 +141,14 @@ class ApifyAvailabilitySource:
         try:
             items = _ITEMS.validate_json(response.content)
         except ValidationError as exc:
+            self._settle(reservation, CallOutcome.FAILED, APIFY_CALL_CEILING_MICROS, started)
             raise AvailabilityUnknownError("unexpected response shape") from exc
+        price = min(APIFY_RESULT_PRICE_MICROS * len(items), APIFY_CALL_CEILING_MICROS)
+        self._settle(reservation, CallOutcome.SUCCEEDED, price, started)
         return {item.id: item for item in items}
+
+    def _settle(
+        self, reservation: Reservation, outcome: CallOutcome, cost_micros: int, started_ns: int
+    ) -> None:
+        duration_ms = (time.monotonic_ns() - started_ns) // _NANOS_PER_MS
+        self._budget.settle(reservation, outcome, cost_micros, duration_ms)

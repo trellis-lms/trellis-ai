@@ -23,6 +23,7 @@ from trellis_sdk.generated.models.common import Privacy
 from trellis_video_public_sort.action import SortPublicVideo
 from trellis_video_public_sort.availability.base import (
     Availability,
+    AvailabilityDeferredError,
     AvailabilityUnknownError,
     SourceName,
 )
@@ -141,3 +142,14 @@ def test_a_repeated_check_writes_availability_and_never_groups() -> None:
 
     assert sink.checked == [("dQw4w9WgXcQ", _OPEN)]
     assert sink.sent == []
+
+
+@pytest.mark.parametrize("event", [_availability_request(), _event(availability_known=False)])
+def test_a_check_the_cap_turned_away_is_put_off_and_not_retried(event: InboundEvent) -> None:
+    sink, source = FakeSink(), FakeSource(AvailabilityDeferredError("cap"))
+
+    _action(sink, source).act(event)
+
+    assert sink.deferred == ["dQw4w9WgXcQ"]
+    assert sink.sent == []
+    assert sink.checked == []

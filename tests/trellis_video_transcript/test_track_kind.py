@@ -50,7 +50,7 @@ def test_supadata_reads_the_kind_from_how_many_lines_overlap(
 
     assert (captions.kind, captions.kind_is_known) == (kind, kind_is_known)
     body = TranscriptResult(Outcome.READY, captions=captions).to_body()
-    track = RecordTranscriptResultRequest.model_validate(body).track
+    track = RecordTranscriptResultRequest.model_validate({**body, "attempt": 1}).track
     assert track is not None
     assert track.kind_known is kind_is_known
 

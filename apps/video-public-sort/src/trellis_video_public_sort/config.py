@@ -20,8 +20,8 @@ class VideoPublicSortConfig(ConfigModel):
     model_revision: str = Field(default=DEFAULT_MODEL_REVISION, min_length=1)
     kind_margin: float = Field(default=DEFAULT_KIND_MARGIN, ge=0, lt=1)
     topic_margin: float = Field(default=DEFAULT_TOPIC_MARGIN, ge=0, lt=1)
-    #: Asked in this order about videos whose availability is unknown. A source without its key is
-    #: skipped at startup.
+    #: Asked in this order about videos whose availability is unknown. Each pays with the account
+    #: connected on the admin page.
     sources: Annotated[tuple[SourceName, ...], Field(min_length=1)] = (SourceName.APIFY,)
 
     @field_validator("sources")

@@ -16,6 +16,7 @@ from tests.trellis_video_transcript.fakes import (
     dami,
     youtube,
 )
+from trellis_sdk.spend import Admission
 from trellis_video_transcript.errors import (
     CaptionsRefusedError,
     SourceUnavailableError,
@@ -23,7 +24,6 @@ from trellis_video_transcript.errors import (
 )
 from trellis_video_transcript.model import Captions, FailureCode, TranscriptRequest
 from trellis_video_transcript.sources.base import SourceName
-from trellis_video_transcript.sources.ledger import Admission
 from trellis_video_transcript.sources.router import (
     CaptionSourceRouter,
     CatalogSnapshot,

@@ -9,29 +9,20 @@ import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Final
 
-from pydantic import SecretStr, ValidationError
+from pydantic import ValidationError
 
 from trellis_core.errors import TrellisError
 from trellis_core.logs import get_logger
-from trellis_core.secrets import SecretRegistry
 from trellis_sdk.generated.models.caption_source import CaptionSourceView
 from trellis_sdk.generated.resources.caption_source import CaptionSourceResource
+from trellis_sdk.provider_keys import SavedKey, read_saved_keys
 from trellis_video_transcript.config import VideoTranscriptConfig
 from trellis_video_transcript.sources.base import CaptionSource, Provider, SourceName
 from trellis_video_transcript.sources.registry import REGISTRY
 from trellis_video_transcript.sources.router import CatalogSnapshot, RoutedSource
 
 _log = get_logger(__name__)
-
-_LOG_MASK_NAME: Final = "caption source key"
-
-
-@dataclass(frozen=True)
-class _Key:
-    value: SecretStr
-    revision: str
 
 
 @dataclass(frozen=True)
@@ -58,7 +49,7 @@ class PolicyCatalog:
         self._clock = clock
         self._lock = threading.Lock()
         self._entries: tuple[_Entry, ...] = (_Entry(SourceName.YOUTUBE, None),)
-        self._keys: dict[Provider, _Key] = {}
+        self._keys: dict[Provider, SavedKey] = {}
         self._adapters: dict[SourceName, _Adapter] = {}
         # Another request may still be using a replaced adapter, so they are closed at shutdown.
         self._retired: list[CaptionSource] = []
@@ -106,17 +97,13 @@ class PolicyCatalog:
                 "caption source policy not read, keeping the last", reason=type(exc).__name__
             )
         try:
-            keys = self._resource.read_provider_keys()
+            keys = read_saved_keys(self._resource)
         except (TrellisError, ValidationError) as exc:
             _log.warning(
                 "caption source keys not read, keeping the last", reason=type(exc).__name__
             )
             return
-        for key in keys:
-            SecretRegistry.default().register(_LOG_MASK_NAME, key.key)
-        self._keys = {
-            Provider(key.provider.value): _Key(SecretStr(key.key), key.revision) for key in keys
-        }
+        self._keys = {Provider(name): key for name, key in keys.items()}
         self._keys_read = True
         # Only with both read: a failure must not claim a change whose key this worker never saw.
         if changed_at is not None:

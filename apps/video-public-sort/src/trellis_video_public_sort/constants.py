@@ -39,7 +39,14 @@ APIFY_BEARER_PREFIX: Final = "Bearer"
 #: A result is under 0.001 USD on the free plan and a call asks for two at most; this caps what one
 #: call may ever cost.
 APIFY_MAX_CHARGE_USD: Final = 0.005
+#: Reserved against the backend's daily cap before each call: the ceiling above.
+APIFY_CALL_CEILING_MICROS: Final = 5_000
+#: What one returned video is settled at, the upper end of its price.
+APIFY_RESULT_PRICE_MICROS: Final = 1_000
 #: A run takes seconds; the margin covers the queue and a cold start.
 APIFY_TIMEOUT_S: Final = 90.0
 #: The first video uploaded to YouTube, public since 2005.
 APIFY_REFERENCE_VIDEO_ID: Final = "jNQXAC9IVRw"
+
+#: How long the connected accounts are used before they are read again.
+KEY_TTL_S: Final = 60.0

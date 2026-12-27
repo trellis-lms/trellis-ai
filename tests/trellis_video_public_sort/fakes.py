@@ -2,6 +2,7 @@
 
 from collections.abc import Sequence
 
+from trellis_sdk.spend import Admission, CallBudget, CallOutcome, Reservation, SpendSource
 from trellis_video_public_sort.availability.base import Availability, AvailabilityUnknownError
 from trellis_video_public_sort.kinds import KIND_DESCRIPTIONS
 from trellis_video_public_sort.model import SortedVideo, VideoToSort
@@ -67,11 +68,30 @@ class FakeSource:
         pass
 
 
+class FakeBudget(CallBudget):
+    def __init__(self, admission: Admission = Admission.GRANTED) -> None:
+        self.admission = admission
+        self.reserved: list[tuple[str, str, int]] = []
+        self.settled: list[tuple[CallOutcome, int]] = []
+
+    def reserve(
+        self, source: SpendSource, key: str, cost_micros: int, *, is_paid: bool = True
+    ) -> Reservation:
+        self.reserved.append((source, key, cost_micros))
+        return Reservation(self.admission, key if self.admission is Admission.GRANTED else None)
+
+    def settle(
+        self, reservation: Reservation, outcome: CallOutcome, cost_micros: int, duration_ms: int
+    ) -> None:
+        self.settled.append((outcome, cost_micros))
+
+
 class FakeSink:
     def __init__(self, *errors: Exception) -> None:
         self.errors = list(errors)
         self.sent: list[tuple[str, SortedVideo, Availability | None]] = []
         self.checked: list[tuple[str, Availability]] = []
+        self.deferred: list[str] = []
 
     def send(self, video_id: str, result: SortedVideo, availability: Availability | None) -> None:
         if self.errors:
@@ -82,3 +102,8 @@ class FakeSink:
         if self.errors:
             raise self.errors.pop(0)
         self.checked.append((video_id, availability))
+
+    def defer_availability(self, video_id: str) -> None:
+        if self.errors:
+            raise self.errors.pop(0)
+        self.deferred.append(video_id)
