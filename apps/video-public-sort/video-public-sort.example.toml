@@ -30,9 +30,10 @@ bootstrap_servers = "${TRELLIS_KAFKA_BOOTSTRAP_SERVERS}"
 # Smallest lead of the first answer over the second; below it the video gets no such group.
 # kind_margin = 0.11
 # topic_margin = 0.1
-# Asked about videos whose availability is unknown. "apify" needs TRELLIS_APIFY_TOKEN and costs
-# about 0.001 USD a video (two more runs for a private or removed one); without it those videos
-# cannot be answered.
+# Asked about videos whose availability is unknown. "apify" pays with the Apify account connected on
+# the admin page "Caption sources", about 0.001 USD a video (two more runs for a private or removed
+# one). Each run counts against the backend's AVAILABILITY daily cap (0.05 USD unless an admin changes
+# it); with the cap used up or no account connected the check is put off to the next day.
 # sources = ["apify"]
 
 [health]

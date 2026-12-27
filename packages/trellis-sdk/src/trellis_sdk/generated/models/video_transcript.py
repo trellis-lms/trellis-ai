@@ -42,6 +42,7 @@ class Source7(StrEnum):
     SUPADATA = "SUPADATA"
     STREAMERS = "STREAMERS"
     DEAPI = "DEAPI"
+    AVAILABILITY = "AVAILABILITY"
 
 
 class FailureCode2(StrEnum):
@@ -208,7 +209,7 @@ class RecordTranscriptResultRequest(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    attempt: int | None = None
+    attempt: int
     available_languages: Annotated[list[str] | None, Field(alias="availableLanguages")] = None
     failure_code: Annotated[FailureCode1 | None, Field(alias="failureCode")] = None
     outcome: Outcome1

@@ -50,7 +50,8 @@ class RecordTranscript[TxT]:
             language=payload.language,
             translate_to=payload.translate_to,
             prefer_hosted=bool(payload.prefer_hosted_captions),
-            request_attempt=payload.attempt,
+            # Events written before the field are the first request of their transcript.
+            request_attempt=payload.attempt or 1,
         )
         envelope = event.envelope
         request = replace(request, event_id=str(envelope.event_id), attempt=event.attempt)

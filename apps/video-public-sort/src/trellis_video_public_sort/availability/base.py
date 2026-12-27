@@ -27,6 +27,11 @@ class AvailabilityUnknownError(TransientError):
     """No source could say: nothing is reported, and the event is tried again."""
 
 
+class AvailabilityDeferredError(AvailabilityUnknownError):
+    """Today's spend cap, or an account nobody connected, left a source unasked: the check is put off
+    to the next day, not retried."""
+
+
 class AvailabilitySource(Protocol):
     def check(self, video_id: str) -> Availability | None:
         """``None`` when the source has no answer; raises :class:`AvailabilityUnknownError` when it

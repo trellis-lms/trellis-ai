@@ -13,6 +13,7 @@ from trellis_events.inbox.base import InboxGuard
 from trellis_events.pipeline.model import InboundEvent
 from trellis_events.pipeline.settings import PipelineReport
 from trellis_sdk.errors import NotFoundError
+from trellis_video_public_sort.availability.base import AvailabilityDeferredError
 from trellis_video_public_sort.availability.registry import AvailabilityLookup
 from trellis_video_public_sort.model import VideoToSort
 from trellis_video_public_sort.sink import GroupSink
@@ -47,10 +48,15 @@ class SortPublicVideo[TxT]:
                 _log.info("duplicate delivery skipped")
                 return
             try:
-                if isinstance(payload, VideoPublicAvailabilityRequestedV1):
-                    self._check_again(payload.video_id)
-                else:
-                    self._sort(payload)
+                try:
+                    if isinstance(payload, VideoPublicAvailabilityRequestedV1):
+                        self._check_again(payload.video_id)
+                    else:
+                        self._sort(payload)
+                except AvailabilityDeferredError:
+                    # Retries would find the cap just as used up and dead-letter the event.
+                    self._sink.defer_availability(payload.video_id)
+                    _log.info("video availability put off to tomorrow", video_id=payload.video_id)
             except NotFoundError:
                 _log.info("video is gone, nothing to report", video_id=payload.video_id)
 

@@ -128,7 +128,7 @@ class CaptionSourceResource:
 
     def reserve_caption_call(
         self,
-        source: Literal["YOUTUBE", "DAMI", "SUPADATA", "STREAMERS", "DEAPI"],
+        source: Literal["YOUTUBE", "DAMI", "SUPADATA", "STREAMERS", "DEAPI", "AVAILABILITY"],
         body: ReserveCaptionCallRequest,
     ) -> CaptionReservationView:
         """``POST /api/video-caption-sources/{source}/reservations``."""
