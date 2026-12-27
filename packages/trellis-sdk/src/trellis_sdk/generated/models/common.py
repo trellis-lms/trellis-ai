@@ -147,14 +147,6 @@ class Privacy(StrEnum):
     PRIVATE = "PRIVATE"
 
 
-class Source(StrEnum):
-    YOUTUBE = "YOUTUBE"
-    DAMI = "DAMI"
-    SUPADATA = "SUPADATA"
-    STREAMERS = "STREAMERS"
-    DEAPI = "DEAPI"
-
-
 class CardSourceView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -244,7 +236,7 @@ class Entry(StrEnum):
     LINK = "LINK"
 
 
-class Kind7(StrEnum):
+class Kind8(StrEnum):
     LEFT = "LEFT"
     FULL_SCREEN_LEFT = "FULL_SCREEN_LEFT"
 
@@ -255,12 +247,12 @@ class LeaveRequest(BaseModel):
         populate_by_name=True,
     )
     client_event_id: Annotated[str | None, Field(alias="clientEventId")] = None
-    kind: Kind7 | None = None
+    kind: Kind8 | None = None
     left_at: Annotated[AwareDatetime | None, Field(alias="leftAt")] = None
     returned_at: Annotated[AwareDatetime | None, Field(alias="returnedAt")] = None
 
 
-class State3(StrEnum):
+class State4(StrEnum):
     RUNNING = "RUNNING"
     HANDED_IN = "HANDED_IN"
 
@@ -274,7 +266,7 @@ class LeaveStateView(BaseModel):
     handed_in_at: Annotated[AwareDatetime | None, Field(alias="handedInAt")] = None
     leave_count: Annotated[int | None, Field(alias="leaveCount")] = None
     leave_limit: Annotated[int | None, Field(alias="leaveLimit")] = None
-    state: State3
+    state: State4
 
 
 class ReadingStyle(StrEnum):
@@ -354,7 +346,7 @@ class Phase(StrEnum):
     CANCELLED = "CANCELLED"
 
 
-class State4(StrEnum):
+class State5(StrEnum):
     OPEN = "OPEN"
     FINISHED = "FINISHED"
     CANCELLED = "CANCELLED"
@@ -610,11 +602,25 @@ class PaperStatus(StrEnum):
     CHANGED = "CHANGED"
 
 
-class Kind9(StrEnum):
-    FILL_BLANK = "FILL_BLANK"
-    DICTATION = "DICTATION"
-    SHADOWING = "SHADOWING"
-    LISTEN_REPEAT = "LISTEN_REPEAT"
+class Topic(StrEnum):
+    FEELINGS = "FEELINGS"
+    CHARACTER = "CHARACTER"
+    PEOPLE = "PEOPLE"
+    HOME = "HOME"
+    FOOD = "FOOD"
+    CLOTHES = "CLOTHES"
+    HEALTH = "HEALTH"
+    SCHOOL = "SCHOOL"
+    WORK = "WORK"
+    MONEY = "MONEY"
+    TRAVEL = "TRAVEL"
+    NATURE = "NATURE"
+    ANIMALS = "ANIMALS"
+    ARTS = "ARTS"
+    SPORTS = "SPORTS"
+    TECHNOLOGY = "TECHNOLOGY"
+    LAW = "LAW"
+    CULTURE = "CULTURE"
 
 
 class QuestionContent(BaseModel):
@@ -665,27 +671,6 @@ class ReadingsView(BaseModel):
     zhuyin: str | None = None
 
 
-class Topic(StrEnum):
-    FEELINGS = "FEELINGS"
-    CHARACTER = "CHARACTER"
-    PEOPLE = "PEOPLE"
-    HOME = "HOME"
-    FOOD = "FOOD"
-    CLOTHES = "CLOTHES"
-    HEALTH = "HEALTH"
-    SCHOOL = "SCHOOL"
-    WORK = "WORK"
-    MONEY = "MONEY"
-    TRAVEL = "TRAVEL"
-    NATURE = "NATURE"
-    ANIMALS = "ANIMALS"
-    ARTS = "ARTS"
-    SPORTS = "SPORTS"
-    TECHNOLOGY = "TECHNOLOGY"
-    LAW = "LAW"
-    CULTURE = "CULTURE"
-
-
 class CardType(StrEnum):
     WORD = "WORD"
     SENTENCE = "SENTENCE"
@@ -698,7 +683,7 @@ class PartOfSpeech(StrEnum):
     ADV = "ADV"
 
 
-class State6(StrEnum):
+class State9(StrEnum):
     NEW = "NEW"
     LEARNING = "LEARNING"
     REVIEW = "REVIEW"
@@ -869,7 +854,7 @@ class LiveChallengeHeadView(BaseModel):
     settings: LiveSettings
     skipped_count: Annotated[int, Field(alias="skippedCount")]
     started_at: Annotated[AwareDatetime | None, Field(alias="startedAt")] = None
-    state: State4
+    state: State5
     teacher_name: Annotated[str, Field(alias="teacherName")]
 
 
@@ -1182,7 +1167,7 @@ class ReviewCardView(BaseModel):
     sentence: CardSentenceView | None = None
     sources: list[CardSourceView]
     stability: float
-    state: State6
+    state: State9
     surface: str
     topic: Topic | None = None
     topic_choice: Annotated[TopicChoice, Field(alias="topicChoice")]

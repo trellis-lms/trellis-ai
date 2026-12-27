@@ -1,7 +1,10 @@
-"""The action: sort a public video once per event and report its groups and availability."""
+"""The action: once per event, either sort a public video or check again whether it can be shown."""
 
 from trellis_core.errors import PermanentError
 from trellis_core.logs import get_logger
+from trellis_events.generated.video_public_availability_requested_v1 import (
+    VideoPublicAvailabilityRequestedV1,
+)
 from trellis_events.generated.video_public_sort_requested_v1 import (
     CaptionKind,
     VideoPublicSortRequestedV1,
@@ -35,7 +38,7 @@ class SortPublicVideo[TxT]:
 
     def act(self, event: InboundEvent) -> None:
         payload = event.payload
-        if not isinstance(payload, VideoPublicSortRequestedV1):
+        if not isinstance(payload, VideoPublicSortRequestedV1 | VideoPublicAvailabilityRequestedV1):
             raise PermanentError(f"unexpected payload {type(payload).__name__}")
         envelope = event.envelope
         with self._inbox.transaction(envelope.event_id, envelope.correlation_id) as tx:
@@ -43,31 +46,41 @@ class SortPublicVideo[TxT]:
                 self._report.increment("duplicates")
                 _log.info("duplicate delivery skipped")
                 return
-            # Asked first: without an answer nothing is reported, and sorting would be wasted.
-            availability = (
-                None if payload.availability_known else self._availability.check(payload.video_id)
-            )
-            result = self._sorter.sort(
-                VideoToSort(
-                    video_id=payload.video_id,
-                    language=payload.language,
-                    manual_captions=payload.caption_kind is CaptionKind.MANUAL,
-                    title=payload.title or "",
-                    channel=payload.channel_name or "",
-                    text=payload.text_sample,
-                    sample_end_ms=payload.sample_end_ms,
-                )
-            )
             try:
-                self._sink.send(payload.video_id, result, availability)
+                if isinstance(payload, VideoPublicAvailabilityRequestedV1):
+                    self._check_again(payload.video_id)
+                else:
+                    self._sort(payload)
             except NotFoundError:
-                _log.info("video is gone, nothing to sort", video_id=payload.video_id)
-                return
-            _log.info(
-                "video sorted",
+                _log.info("video is gone, nothing to report", video_id=payload.video_id)
+
+    def _check_again(self, video_id: str) -> None:
+        # Availability only: sorting again could drop the groups the video already has.
+        self._sink.send_availability(video_id, self._availability.check(video_id))
+        _log.info("video availability checked", video_id=video_id)
+
+    def _sort(self, payload: VideoPublicSortRequestedV1) -> None:
+        # Asked first: without an answer nothing is reported, and sorting would be wasted.
+        availability = (
+            None if payload.availability_known else self._availability.check(payload.video_id)
+        )
+        result = self._sorter.sort(
+            VideoToSort(
                 video_id=payload.video_id,
-                kind=result.kind.value if result.kind else None,
-                topic=result.topic.value if result.topic else None,
-                level=result.level.value if result.level else None,
-                spoken_language=result.spoken_language,
+                language=payload.language,
+                manual_captions=payload.caption_kind is CaptionKind.MANUAL,
+                title=payload.title or "",
+                channel=payload.channel_name or "",
+                text=payload.text_sample,
+                sample_end_ms=payload.sample_end_ms,
             )
+        )
+        self._sink.send(payload.video_id, result, availability)
+        _log.info(
+            "video sorted",
+            video_id=payload.video_id,
+            kind=result.kind.value if result.kind else None,
+            topic=result.topic.value if result.topic else None,
+            level=result.level.value if result.level else None,
+            spoken_language=result.spoken_language,
+        )

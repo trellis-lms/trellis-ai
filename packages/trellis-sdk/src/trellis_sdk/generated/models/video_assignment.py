@@ -39,6 +39,14 @@ class AssignmentReminderView(BaseModel):
     text: str
 
 
+class ChangeVideoAssignmentDueRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    due_at: Annotated[AwareDatetime, Field(alias="dueAt")]
+
+
 class Retention(StrEnum):
     LOW = "LOW"
     FAIR = "FAIR"
@@ -150,6 +158,7 @@ class VideoAssignmentView(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
+    cancelled_at: Annotated[AwareDatetime | None, Field(alias="cancelledAt")] = None
     classes: list[AssignmentClassView]
     completed: int
     completion_rate: Annotated[int | None, Field(alias="completionRate")] = None
@@ -159,6 +168,7 @@ class VideoAssignmentView(BaseModel):
     opens_at: Annotated[AwareDatetime, Field(alias="opensAt")]
     overdue: int
     quiz: QuizView | None = None
+    started: int
     steps: list[Step]
     students: int
     title: str

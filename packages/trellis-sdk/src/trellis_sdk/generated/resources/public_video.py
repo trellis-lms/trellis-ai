@@ -8,6 +8,7 @@ from urllib.parse import quote
 from trellis_sdk.generated.endpoints.http_names import HttpMethod, QueryParam
 from trellis_sdk.generated.endpoints.paths import PublicVideoPaths
 from trellis_sdk.generated.models.public_video import (
+    AvailabilityRequest,
     PublicVideoPageView,
     RecordVideoGroupsRequest,
     VideoGroupsView,
@@ -78,6 +79,16 @@ class PublicVideoResource:
             HttpMethod.GET, PublicVideoPaths.LIST_PUBLIC_VIDEOS, params=params
         )
         return PublicVideoPageView.model_validate_json(response.content)
+
+    def record_video_availability(self, video_id: str, body: AvailabilityRequest) -> None:
+        """``PUT /api/videos/public/{videoId}/availability``."""
+        self._http.request(
+            HttpMethod.PUT,
+            PublicVideoPaths.RECORD_VIDEO_AVAILABILITY.format(
+                videoId=quote(str(video_id), safe="")
+            ),
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
 
     def record_video_groups(self, video_id: str, body: RecordVideoGroupsRequest) -> VideoGroupsView:
         """``PUT /api/videos/public/{videoId}/groups``."""

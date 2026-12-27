@@ -14,6 +14,7 @@ class ReviewSettingsView(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
+    daily_goal_minutes: Annotated[int, Field(alias="dailyGoalMinutes")]
     new_per_day: Annotated[int, Field(alias="newPerDay")]
     reviews_per_day: Annotated[int, Field(alias="reviewsPerDay")]
     sentence_cards_automatic: Annotated[bool, Field(alias="sentenceCardsAutomatic")]
@@ -26,5 +27,6 @@ class UpdateReviewSettingsRequest(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
+    daily_goal_minutes: Annotated[int | None, Field(alias="dailyGoalMinutes")] = None
     sentence_cards_automatic: Annotated[bool, Field(alias="sentenceCardsAutomatic")]
     sentence_cards_per_day: Annotated[int, Field(alias="sentenceCardsPerDay")]

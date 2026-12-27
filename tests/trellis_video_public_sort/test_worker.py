@@ -48,6 +48,14 @@ def _event(*, availability_known: bool = True) -> InboundEvent:
     return InboundEvent(delivery, envelope, payload, attempt=1)
 
 
+def _availability_request() -> InboundEvent:
+    example = CONTRACTS_DIR / "examples" / "video.public.availability-requested.v1.json"
+    envelope = Envelope.model_validate_json(example.read_text(encoding="utf-8"))
+    payload = default_payload_registry().parse(envelope)
+    delivery = Delivery(b"", None, {}, envelope.event_type, 0, 0)
+    return InboundEvent(delivery, envelope, payload, attempt=1)
+
+
 def _action(sink: FakeSink, source: FakeSource) -> SortPublicVideo[object]:
     sorter = VideoSorter(
         VideoClassifier(FakeEmbedder({"TALK": 0.6}), kind_margin=0.11, topic_margin=0.1),
@@ -124,3 +132,12 @@ def test_a_backend_failure_is_retried_and_then_lands() -> None:
     action.act(_event())
 
     assert len(sink.sent) == 1
+
+
+def test_a_repeated_check_writes_availability_and_never_groups() -> None:
+    sink, source = FakeSink(), FakeSource(_OPEN)
+
+    _action(sink, source).act(_availability_request())
+
+    assert sink.checked == [("dQw4w9WgXcQ", _OPEN)]
+    assert sink.sent == []

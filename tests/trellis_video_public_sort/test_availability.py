@@ -16,56 +16,88 @@ from trellis_video_public_sort.availability.base import (
     SourceName,
 )
 from trellis_video_public_sort.availability.registry import AvailabilityLookup, build_lookup
+from trellis_video_public_sort.constants import APIFY_REFERENCE_VIDEO_ID
 
 _ID = "dQw4w9WgXcQ"
 _TOKEN = SecretStr("test-token")
 _OPEN = Availability(Privacy.PUBLIC, True, False)
 
 
-def _source(body: object, status: int = 201) -> ApifyAvailabilitySource:
+def _source(*answers: tuple[int, object]) -> tuple[ApifyAvailabilitySource, list[list[str]]]:
+    asked: list[list[str]] = []
+    left = iter(answers)
+
     def answer(request: httpx.Request) -> httpx.Response:
         assert request.headers["Authorization"] == "Bearer test-token"
         assert "test-token" not in str(request.url)
-        assert json.loads(request.content) == {"url": f"https://www.youtube.com/watch?v={_ID}"}
+        asked.append(json.loads(request.content)["videoIds"])
+        status, body = next(left)
         return httpx.Response(status, json=body)
 
-    return ApifyAvailabilitySource(_TOKEN, httpx.MockTransport(answer))
+    return ApifyAvailabilitySource(_TOKEN, httpx.MockTransport(answer)), asked
 
 
 @pytest.mark.parametrize(
     ("item", "expected"),
     [
         (
-            {"availability": "public", "playableInEmbed": True, "isAgeRestricted": False},
+            {
+                "isPrivate": False,
+                "isUnlisted": False,
+                "playableInEmbed": True,
+                "isFamilySafe": True,
+            },
             _OPEN,
         ),
         (
-            {"availability": "unlisted", "playableInEmbed": False, "isAgeRestricted": False},
+            {
+                "isPrivate": False,
+                "isUnlisted": True,
+                "playableInEmbed": False,
+                "isFamilySafe": True,
+            },
             Availability(Privacy.UNLISTED, False, False),
         ),
+        # An age-gated video comes without the embedding field.
         (
-            {"availability": "needs_auth", "isAgeRestricted": True},
-            Availability(None, None, True),
+            {"isPrivate": False, "isUnlisted": False, "isFamilySafe": False},
+            Availability(Privacy.PUBLIC, None, True),
         ),
-        ({"availability": "subscriber_only"}, None),
+        ({"isPrivate": True}, Availability(Privacy.PRIVATE, None, None)),
         ({}, None),
     ],
 )
 def test_the_answer_is_mapped_without_guessing(
     item: dict[str, object], expected: Availability | None
 ) -> None:
-    assert _source([{"id": _ID, **item}]).check(_ID) == expected
+    source, _ = _source((201, [{"id": _ID, **item}]))
+
+    assert source.check(_ID) == expected
 
 
-@pytest.mark.parametrize("body", [[], [{"id": "anotherVide", "availability": "public"}]])
-def test_no_item_for_the_video_is_no_answer(body: object) -> None:
-    assert _source(body).check(_ID) is None
+@pytest.mark.parametrize("first", [(201, []), (400, {"error": {"type": "run-failed"}})])
+def test_a_video_missing_beside_the_reference_is_private(first: tuple[int, object]) -> None:
+    source, asked = _source(first, (201, [{"id": APIFY_REFERENCE_VIDEO_ID}]))
+
+    assert source.check(_ID) == Availability(Privacy.PRIVATE, None, None)
+    assert asked == [[_ID], [_ID, APIFY_REFERENCE_VIDEO_ID]]
+
+
+@pytest.mark.parametrize("second", [(201, []), (400, {"error": {"type": "run-failed"}})])
+def test_a_broken_actor_never_makes_a_video_private(second: tuple[int, object]) -> None:
+    source, _ = _source((400, {}), second)
+
+    with pytest.raises(AvailabilityUnknownError):
+        source.check(_ID)
 
 
 @pytest.mark.parametrize(("body", "status"), [({"error": "x"}, 402), ({"not": "a list"}, 201)])
 def test_a_refusal_or_an_odd_body_is_retried(body: object, status: int) -> None:
+    source, asked = _source((status, body))
+
     with pytest.raises(AvailabilityUnknownError):
-        _source(body, status).check(_ID)
+        source.check(_ID)
+    assert len(asked) == 1
 
 
 def test_the_next_source_is_asked_when_one_cannot_answer() -> None:

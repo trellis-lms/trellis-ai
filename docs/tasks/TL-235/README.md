@@ -1,7 +1,7 @@
 # TL-235: sorting public videos (`apps/video-public-sort`)
 
 The worker consumes `video.public.sort-requested` v1 and answers with one
-`PUT /api/videos/public/{videoId}/groups`. Backend design: `docs/tasks/TL-235/README.md` in
+`PUT /api/videos/public/{videoId}/groups` (see below for the repeated availability check). Backend design: `docs/tasks/TL-235/README.md` in
 trellis-backend. Length band and caption kind are the backend's own.
 
 ## How a video is decided
@@ -11,7 +11,7 @@ trellis-backend. Length band and caption kind are the backend's own.
 | Kind | Qwen3-Embedding-0.6B: mean of "title + first 1,500 characters" and "title + channel", lead of the first kind over the second ≥ 0.11 | none |
 | Topic | the same, over the 18 review topics, lead ≥ 0.10 | none |
 | Level | C1 when ≥ 150 words a minute **and** ≥ 15% of words outside the 2,000 most common (en, es, it, pt, ru) | none; no other level is assigned |
-| Availability | only when `availabilityKnown` is false: what the Apify actor `api-center/youtube-scraper` says | nothing is reported; retried, then DLQ |
+| Availability | only when `availabilityKnown` is false: what the Apify actor `thenetaji/youtube-video-details-scraper` says | nothing is reported; retried, then DLQ |
 | Spoken language | only for `GENERATED` tracks: `py3langid` on the caption text, probability ≥ 0.99. Neither Supadata nor the Apify actor reports the audio language. Supadata does not say whether a track is automatic, so its tracks arrive as `MANUAL` | omitted; a `MANUAL` track can be a translation |
 
 No title, or under 200 characters of speech: no kind and no topic.
@@ -47,5 +47,31 @@ Limits of this:
   talk with Russian subtitles, a Portuguese lesson with English ones). The hosted caption service
   does not say whether a track was uploaded, so all its tracks are marked `MANUAL` and give no
   spoken language, automatic ones included.
-- Privacy, embedding and age limit come from the actor's published output. It has not been run: no
-  Apify key yet. Supadata's video metadata has none of the three fields.
+
+## Availability (run against the real actor, 2026-12-27)
+
+| Actor field | Reported as |
+| --- | --- |
+| `isPrivate`, `isUnlisted` | `privacy` |
+| `playableInEmbed` (left out for an age-gated video) | `embeddable` |
+| `isFamilySafe` false | `ageRestricted` true |
+| no item for the video | `privacy` `PRIVATE`, but only when a second run returns the reference video and not this one |
+| `madeForKids` (present only when true) | not reported: the backend does not look at it |
+
+Seen right on one public, two unlisted, one non-embeddable, one age-gated, one made-for-kids and one
+invalid id. No truly private video was at hand: it is expected to be skipped like the invalid one.
+
+| Measured | Value |
+| --- | --- |
+| Cost, one video (free plan) | 0.001 USD (0.00005 start + 0.00095 result), so 0.10 USD per 100 |
+| Cost, private or removed video | about 0.0011 USD: the failed or empty run, then two ids of which one is billed |
+| Worker on the local stack, one video | one run, 3.0 s in the actor, 0.001 USD |
+| Latency, one synchronous call | about 3.5 s (failed run); runs of 9 and 6 ids took 13 s and 7 s |
+
+- Batching saves only the start fee (5%), so the worker asks one video at a time.
+- Rejected: `api-center/youtube-scraper` (one video a run, 2 of 2 runs failed in its own proxy, no
+  made-for-kids), `deepmine/youtube-scraper` (embedding always empty, most fields empty).
+- `video.public.availability-requested` v1 is the repeated check: the worker only looks up
+  availability and answers `PUT /api/videos/public/{videoId}/availability`, so groups are never
+  touched. The backend asks listed videos every 30 days and unlisted ones every 90, which also
+  undoes a wrong "private".
