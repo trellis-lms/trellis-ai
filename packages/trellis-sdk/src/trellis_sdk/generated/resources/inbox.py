@@ -31,6 +31,8 @@ class InboxResource:
             "HAND_IN",
             "CLASS_POST",
             "LIVE_CHALLENGE_OPEN",
+            "DUE_DATE_CHANGED",
+            "ASSIGNMENT_CANCELLED",
         ]
         | None = None,
     ) -> InboxPage:

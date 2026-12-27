@@ -7,7 +7,10 @@ from pydantic import SecretStr
 from trellis_core.env_vars import get_settings
 from trellis_core.json_types import JsonObject
 from trellis_core.plugins import SupportStatus, plugin
-from trellis_events.generated.video_public_sort_requested_v1 import EVENT_TYPE
+from trellis_events.generated import (
+    video_public_availability_requested_v1,
+    video_public_sort_requested_v1,
+)
 from trellis_events.inbox.base import InboxGuard
 from trellis_events.inbox.memory import InMemoryInboxGuard
 from trellis_events.worker import WorkerContext, WorkerDefinition, WorkerParts
@@ -22,6 +25,10 @@ from trellis_video_public_sort.language import LangidDetector
 from trellis_video_public_sort.level import LevelEstimator, WordfreqVocabulary
 from trellis_video_public_sort.sink import SdkGroupSink
 from trellis_video_public_sort.sorter import VideoSorter
+
+_EVENT_TYPES = frozenset(
+    {video_public_sort_requested_v1.EVENT_TYPE, video_public_availability_requested_v1.EVENT_TYPE}
+)
 
 
 @plugin(
@@ -56,7 +63,7 @@ class VideoPublicSortWorker(WorkerDefinition):
             return self._postgres(ctx.database_url, ctx, sorter, availability, client, close)
         inbox = InMemoryInboxGuard(ctx.settings.consumer_name)
         return WorkerParts(
-            event_types=frozenset({EVENT_TYPE}),
+            event_types=_EVENT_TYPES,
             action=self._action(inbox, ctx, sorter, availability, client),
             close=close,
         )
@@ -91,7 +98,7 @@ class VideoPublicSortWorker(WorkerDefinition):
             close_clients()
 
         return WorkerParts(
-            event_types=frozenset({EVENT_TYPE}),
+            event_types=_EVENT_TYPES,
             action=VideoPublicSortWorker._action(inbox, ctx, sorter, availability, client),
             ready=inbox.check,
             close=close,

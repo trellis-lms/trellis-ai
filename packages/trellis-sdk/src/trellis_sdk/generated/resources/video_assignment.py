@@ -11,6 +11,7 @@ from trellis_sdk.generated.models.video_assignment import (
     AssignmentStudentPage,
     AssignmentStudentView,
     AssignVideoLessonRequest,
+    ChangeVideoAssignmentDueRequest,
     ClassCardFiguresView,
     CreatedAssignmentReminderView,
     RemindVideoAssignmentRequest,
@@ -58,6 +59,27 @@ class VideoAssignmentResource:
             VideoAssignmentPaths.GET_VIDEO_ASSIGNMENT.format(id=quote(str(id), safe="")),
         )
         return VideoAssignmentDetailView.model_validate_json(response.content)
+
+    def cancel_video_assignment(self, id: str) -> VideoAssignmentView:
+        """``POST /api/video-assignments/{id}/cancel``."""
+        response = self._http.request(
+            HttpMethod.POST,
+            VideoAssignmentPaths.CANCEL_VIDEO_ASSIGNMENT.format(id=quote(str(id), safe="")),
+        )
+        return VideoAssignmentView.model_validate_json(response.content)
+
+    def change_video_assignment_due_date(
+        self, id: str, body: ChangeVideoAssignmentDueRequest
+    ) -> VideoAssignmentView:
+        """``PUT /api/video-assignments/{id}/due-date``."""
+        response = self._http.request(
+            HttpMethod.PUT,
+            VideoAssignmentPaths.CHANGE_VIDEO_ASSIGNMENT_DUE_DATE.format(
+                id=quote(str(id), safe="")
+            ),
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return VideoAssignmentView.model_validate_json(response.content)
 
     def remind_video_assignment(
         self, id: str, body: RemindVideoAssignmentRequest, *, idempotency_key: str | None = None

@@ -20,6 +20,7 @@ from trellis_sdk.generated.resources.exam_round_link import ExamRoundLinkResourc
 from trellis_sdk.generated.resources.exam_round_participant import ExamRoundParticipantResource
 from trellis_sdk.generated.resources.gradebook import GradebookResource
 from trellis_sdk.generated.resources.guest_exam_link import GuestExamLinkResource
+from trellis_sdk.generated.resources.home import HomeResource
 from trellis_sdk.generated.resources.inbox import InboxResource
 from trellis_sdk.generated.resources.learner_course import LearnerCourseResource
 from trellis_sdk.generated.resources.live_challenge import LiveChallengeResource
@@ -32,16 +33,20 @@ from trellis_sdk.generated.resources.my_class import MyClassResource
 from trellis_sdk.generated.resources.my_class_post import MyClassPostResource
 from trellis_sdk.generated.resources.my_exam_link import MyExamLinkResource
 from trellis_sdk.generated.resources.my_live_challenge import MyLiveChallengeResource
+from trellis_sdk.generated.resources.my_mistake import MyMistakeResource
+from trellis_sdk.generated.resources.my_question_set import MyQuestionSetResource
 from trellis_sdk.generated.resources.my_result import MyResultResource
 from trellis_sdk.generated.resources.my_video_assignment import MyVideoAssignmentResource
 from trellis_sdk.generated.resources.notification import NotificationResource
 from trellis_sdk.generated.resources.ops import OpsResource
 from trellis_sdk.generated.resources.permission import PermissionResource
+from trellis_sdk.generated.resources.practice_set import PracticeSetResource
 from trellis_sdk.generated.resources.preview import PreviewResource
 from trellis_sdk.generated.resources.public_video import PublicVideoResource
 from trellis_sdk.generated.resources.question import QuestionResource
 from trellis_sdk.generated.resources.question_bank import QuestionBankResource
 from trellis_sdk.generated.resources.question_set import QuestionSetResource
+from trellis_sdk.generated.resources.question_set_share import QuestionSetShareResource
 from trellis_sdk.generated.resources.review_card import ReviewCardResource
 from trellis_sdk.generated.resources.review_overview import ReviewOverviewResource
 from trellis_sdk.generated.resources.review_saving import ReviewSavingResource
@@ -53,6 +58,7 @@ from trellis_sdk.generated.resources.user_admin import UserAdminResource
 from trellis_sdk.generated.resources.video_assignment import VideoAssignmentResource
 from trellis_sdk.generated.resources.video_lesson import VideoLessonResource
 from trellis_sdk.generated.resources.video_library import VideoLibraryResource
+from trellis_sdk.generated.resources.video_moderation import VideoModerationResource
 from trellis_sdk.generated.resources.video_practice import VideoPracticeResource
 from trellis_sdk.generated.resources.video_practice_history import VideoPracticeHistoryResource
 from trellis_sdk.generated.resources.video_study_me import VideoStudyMeResource
@@ -130,6 +136,10 @@ class GeneratedResources:
         return GuestExamLinkResource(self.http)
 
     @cached_property
+    def home(self) -> HomeResource:
+        return HomeResource(self.http)
+
+    @cached_property
     def inbox(self) -> InboxResource:
         return InboxResource(self.http)
 
@@ -178,6 +188,14 @@ class GeneratedResources:
         return MyLiveChallengeResource(self.http)
 
     @cached_property
+    def my_mistake(self) -> MyMistakeResource:
+        return MyMistakeResource(self.http)
+
+    @cached_property
+    def my_question_set(self) -> MyQuestionSetResource:
+        return MyQuestionSetResource(self.http)
+
+    @cached_property
     def my_result(self) -> MyResultResource:
         return MyResultResource(self.http)
 
@@ -198,6 +216,10 @@ class GeneratedResources:
         return PermissionResource(self.http)
 
     @cached_property
+    def practice_set(self) -> PracticeSetResource:
+        return PracticeSetResource(self.http)
+
+    @cached_property
     def preview(self) -> PreviewResource:
         return PreviewResource(self.http)
 
@@ -216,6 +238,10 @@ class GeneratedResources:
     @cached_property
     def question_set(self) -> QuestionSetResource:
         return QuestionSetResource(self.http)
+
+    @cached_property
+    def question_set_share(self) -> QuestionSetShareResource:
+        return QuestionSetShareResource(self.http)
 
     @cached_property
     def review_card(self) -> ReviewCardResource:
@@ -260,6 +286,10 @@ class GeneratedResources:
     @cached_property
     def video_library(self) -> VideoLibraryResource:
         return VideoLibraryResource(self.http)
+
+    @cached_property
+    def video_moderation(self) -> VideoModerationResource:
+        return VideoModerationResource(self.http)
 
     @cached_property
     def video_practice(self) -> VideoPracticeResource:

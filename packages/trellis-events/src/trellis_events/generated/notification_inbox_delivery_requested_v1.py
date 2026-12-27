@@ -17,6 +17,8 @@ class Kind(StrEnum):
     HAND_IN = "HAND_IN"
     CLASS_POST = "CLASS_POST"
     LIVE_CHALLENGE_OPEN = "LIVE_CHALLENGE_OPEN"
+    DUE_DATE_CHANGED = "DUE_DATE_CHANGED"
+    ASSIGNMENT_CANCELLED = "ASSIGNMENT_CANCELLED"
 
 
 class RecipientId(RootModel[str]):
@@ -60,7 +62,11 @@ class NotificationInboxDeliveryRequestedV1(BaseModel):
         ),
     ]
     context: Annotated[
-        str | None, Field(description="Where it happened: the class or the exam.", max_length=200)
+        str | None,
+        Field(
+            description="The second line of the item. For a student, the class it came from; for a teacher, the class or the exam round it happened in.",
+            max_length=200,
+        ),
     ] = None
     note: Annotated[
         str | None, Field(description="The teacher's own text on a REMINDER.", max_length=500)
@@ -71,7 +77,7 @@ class NotificationInboxDeliveryRequestedV1(BaseModel):
         str,
         Field(
             alias="dedupeKey",
-            description="Identifies the fact: STUDENT_JOINED the invite id, ROUND_OPENED the round or assignment id, REMINDER the reminder id, RESULT_RELEASED and HAND_IN the attempt id, CLASS_POST the post id, LIVE_CHALLENGE_OPEN the challenge id. Ids of different sources must not collide within one kind.",
+            description="Identifies the fact: STUDENT_JOINED the invite id, ROUND_OPENED the round or assignment id, REMINDER the reminder id, RESULT_RELEASED and HAND_IN the attempt id, CLASS_POST the post id, LIVE_CHALLENGE_OPEN the challenge id, DUE_DATE_CHANGED the assignment id and its version, ASSIGNMENT_CANCELLED the assignment id. Ids of different sources must not collide within one kind.",
             max_length=100,
             min_length=1,
         ),

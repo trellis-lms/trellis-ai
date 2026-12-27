@@ -49,7 +49,7 @@ class Audience4(StrEnum):
     LINK = "LINK"
 
 
-class State7(StrEnum):
+class State10(StrEnum):
     DRAFT = "DRAFT"
     SCHEDULED = "SCHEDULED"
     OPEN = "OPEN"
@@ -76,7 +76,7 @@ class RoundListItemView(BaseModel):
     opens_at: Annotated[AwareDatetime | None, Field(alias="opensAt")] = None
     participant_count: Annotated[int | None, Field(alias="participantCount")] = None
     published_at: Annotated[AwareDatetime | None, Field(alias="publishedAt")] = None
-    state: State7
+    state: State10
     version: int | None = None
 
 
@@ -228,7 +228,7 @@ class RoundView(BaseModel):
     reminders: list[RoundReminderView]
     settings: RoundSettingsView
     started_count: Annotated[int | None, Field(alias="startedCount")] = None
-    state: State7
+    state: State10
     taking_count: Annotated[int | None, Field(alias="takingCount")] = None
     updated_at: Annotated[AwareDatetime, Field(alias="updatedAt")]
     version: int | None = None

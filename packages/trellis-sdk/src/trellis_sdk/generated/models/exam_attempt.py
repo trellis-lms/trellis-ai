@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
@@ -13,7 +14,6 @@ from trellis_sdk.generated.models.common import (
     AnswerResponse,
     Entry,
     HandInKind,
-    Kind7,
     PaperStatus,
     QuestionContent,
     Type2,
@@ -63,12 +63,17 @@ class GradeRequest(BaseModel):
     reason: str | None = None
 
 
+class Kind10(StrEnum):
+    LEFT = "LEFT"
+    FULL_SCREEN_LEFT = "FULL_SCREEN_LEFT"
+
+
 class PaperLeaveView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
         populate_by_name=True,
     )
-    kind: Kind7
+    kind: Kind10
     left_at: Annotated[AwareDatetime, Field(alias="leftAt")]
     returned_at: Annotated[AwareDatetime | None, Field(alias="returnedAt")] = None
 

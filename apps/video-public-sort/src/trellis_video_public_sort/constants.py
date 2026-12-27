@@ -32,11 +32,14 @@ MS_PER_MINUTE: Final = 60_000
 MIN_LANGUAGE_PROBABILITY: Final = 0.99
 
 APIFY_RUN_URL: Final = (
-    "https://api.apify.com/v2/acts/api-center~youtube-scraper/run-sync-get-dataset-items"
+    "https://api.apify.com/v2/acts/thenetaji~youtube-video-details-scraper"
+    "/run-sync-get-dataset-items"
 )
 APIFY_BEARER_PREFIX: Final = "Bearer"
-#: A run is a start fee of 0.001 USD plus the result; this caps what one call may ever cost.
+#: A result is under 0.001 USD on the free plan and a call asks for two at most; this caps what one
+#: call may ever cost.
 APIFY_MAX_CHARGE_USD: Final = 0.005
-#: The actor ends every run within a minute; the extra covers the queue and the answer.
+#: A run takes seconds; the margin covers the queue and a cold start.
 APIFY_TIMEOUT_S: Final = 90.0
-WATCH_URL_TEMPLATE: Final = "https://www.youtube.com/watch?v={video_id}"
+#: The first video uploaded to YouTube, public since 2005.
+APIFY_REFERENCE_VIDEO_ID: Final = "jNQXAC9IVRw"

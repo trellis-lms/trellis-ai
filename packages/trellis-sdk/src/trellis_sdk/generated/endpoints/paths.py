@@ -174,6 +174,13 @@ class GuestExamLinkPaths:
     CREATE_GUEST: Final = "/api/guest/exam-links/{code}/guests"
 
 
+class HomePaths:
+    """Paths of the ``home`` operations."""
+
+    GET_LEARNER_HOME: Final = "/api/home/learner"
+    GET_TEACHER_HOME: Final = "/api/home/teacher"
+
+
 class InboxPaths:
     """Paths of the ``inbox`` operations."""
 
@@ -268,6 +275,23 @@ class MyLiveChallengePaths:
     GET_MY_LIVE_CHALLENGE: Final = "/api/me/live-challenges/{id}"
 
 
+class MyMistakePaths:
+    """Paths of the ``my-mistake`` operations."""
+
+    LIST_MISTAKES: Final = "/api/me/mistakes"
+    LIST_MISTAKE_ORIGINS: Final = "/api/me/mistakes/origins"
+    GET_MISTAKE_PRACTICE: Final = "/api/me/mistakes/practice"
+    GET_MISTAKE_SUMMARY: Final = "/api/me/mistakes/summary"
+    RETRY_MISTAKE: Final = "/api/me/mistakes/{id}/retries"
+
+
+class MyQuestionSetPaths:
+    """Paths of the ``my-question-set`` operations."""
+
+    READ_QUESTION_SET: Final = "/api/me/question-sets/{id}"
+    LIST_SHARED_QUESTION_SETS: Final = "/api/me/shared-question-sets"
+
+
 class MyResultPaths:
     """Paths of the ``my-result`` operations."""
 
@@ -311,6 +335,19 @@ class PermissionPaths:
     LIST_PERMISSIONS: Final = "/api/permissions"
 
 
+class PracticeSetPaths:
+    """Paths of the ``practice-set`` operations."""
+
+    LIST_PRACTICE_SETS: Final = "/api/me/practice-sets"
+    CREATE_PRACTICE_SET: Final = "/api/me/practice-sets"
+    GET_PRACTICE_SUMMARY: Final = "/api/me/practice-sets/summary"
+    GET_PRACTICE_SET: Final = "/api/me/practice-sets/{id}"
+    UPDATE_PRACTICE_SET: Final = "/api/me/practice-sets/{id}"
+    DELETE_PRACTICE_SET: Final = "/api/me/practice-sets/{id}"
+    GET_PRACTICE_PROGRESS: Final = "/api/me/practice-sets/{id}/progress"
+    RECORD_PRACTICE_RUN: Final = "/api/me/practice-sets/{id}/runs"
+
+
 class PreviewPaths:
     """Paths of the ``preview`` operations."""
 
@@ -323,6 +360,7 @@ class PublicVideoPaths:
     """Paths of the ``public-video`` operations."""
 
     LIST_PUBLIC_VIDEOS: Final = "/api/videos/public"
+    RECORD_VIDEO_AVAILABILITY: Final = "/api/videos/public/{videoId}/availability"
     RECORD_VIDEO_GROUPS: Final = "/api/videos/public/{videoId}/groups"
 
 
@@ -355,6 +393,14 @@ class QuestionSetPaths:
     COPY_QUESTIONS: Final = "/api/question-sets/{id}/question-copies"
     LIST_QUESTION_SET_REVISIONS: Final = "/api/question-sets/{id}/revisions"
     GET_QUESTION_SET_REVISION: Final = "/api/question-sets/{id}/revisions/{number}"
+
+
+class QuestionSetSharePaths:
+    """Paths of the ``question-set-share`` operations."""
+
+    LIST_QUESTION_SET_SHARES: Final = "/api/question-sets/{id}/shares"
+    SHARE_QUESTION_SET: Final = "/api/question-sets/{id}/shares"
+    REVOKE_QUESTION_SET_SHARE: Final = "/api/question-sets/{id}/shares/{shareId}"
 
 
 class ReviewCardPaths:
@@ -438,6 +484,8 @@ class VideoAssignmentPaths:
     LIST_CLASS_VIDEO_ASSIGNMENTS: Final = "/api/video-assignments"
     GET_CLASS_CARD_FIGURES: Final = "/api/video-assignments/card-figures"
     GET_VIDEO_ASSIGNMENT: Final = "/api/video-assignments/{id}"
+    CANCEL_VIDEO_ASSIGNMENT: Final = "/api/video-assignments/{id}/cancel"
+    CHANGE_VIDEO_ASSIGNMENT_DUE_DATE: Final = "/api/video-assignments/{id}/due-date"
     REMIND_VIDEO_ASSIGNMENT: Final = "/api/video-assignments/{id}/reminders"
     LIST_ASSIGNMENT_STUDENTS: Final = "/api/video-assignments/{id}/students"
     GET_ASSIGNMENT_STUDENT: Final = "/api/video-assignments/{id}/students/{studentId}"
@@ -471,6 +519,13 @@ class VideoLibraryPaths:
     LIST_NOTES: Final = "/api/video-study/me/videos/{videoId}/notes"
     ADD_NOTE: Final = "/api/video-study/me/videos/{videoId}/notes"
     RECORD_POSITION: Final = "/api/video-study/me/videos/{videoId}/position"
+
+
+class VideoModerationPaths:
+    """Paths of the ``video-moderation`` operations."""
+
+    LIST_HIDDEN_VIDEOS: Final = "/api/admin/videos/hidden"
+    SET_VIDEO_VISIBILITY: Final = "/api/admin/videos/{videoId}/visibility"
 
 
 class VideoPracticePaths:

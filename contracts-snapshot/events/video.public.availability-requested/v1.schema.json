@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trellis.dev/contracts/events/video.public.availability-requested/v1.schema.json",
+  "title": "VideoPublicAvailabilityRequestedV1",
+  "description": "Payload of video.public.availability-requested v1, emitted by the learning-content module when a video's availability is due to be checked again. The worker asks only whether the video is public, embeddable and free of an age limit, and answers through PUT /api/videos/public/{videoId}/availability; it does not sort the video.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["videoId", "requestedAt"],
+  "properties": {
+    "videoId": {"type": "string", "pattern": "^[A-Za-z0-9_-]{11}$"},
+    "requestedAt": {"type": "string", "format": "date-time"}
+  }
+}

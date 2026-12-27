@@ -4,11 +4,17 @@
 
 from __future__ import annotations
 
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from trellis_sdk.generated.models.common import Kind9
+
+class Kind11(StrEnum):
+    FILL_BLANK = "FILL_BLANK"
+    DICTATION = "DICTATION"
+    SHADOWING = "SHADOWING"
+    LISTEN_REPEAT = "LISTEN_REPEAT"
 
 
 class PracticeHistoryEntryView(BaseModel):
@@ -20,7 +26,7 @@ class PracticeHistoryEntryView(BaseModel):
     answers: list[str]
     correct_count: Annotated[int, Field(alias="correctCount")]
     id: str
-    kind: Kind9
+    kind: Kind11
     language: str
     score: int
     segment_end_ms: Annotated[int, Field(alias="segmentEndMs")]

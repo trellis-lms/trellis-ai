@@ -10,8 +10,6 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from trellis_sdk.generated.models.common import Source
-
 
 class Kind3(StrEnum):
     ENABLED = "ENABLED"
@@ -25,6 +23,14 @@ class Kind3(StrEnum):
 class Provider(StrEnum):
     APIFY = "APIFY"
     SUPADATA = "SUPADATA"
+
+
+class Source(StrEnum):
+    YOUTUBE = "YOUTUBE"
+    DAMI = "DAMI"
+    SUPADATA = "SUPADATA"
+    STREAMERS = "STREAMERS"
+    DEAPI = "DEAPI"
 
 
 class CaptionChangeView(BaseModel):
