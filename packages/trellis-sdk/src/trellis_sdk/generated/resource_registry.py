@@ -32,10 +32,12 @@ from trellis_sdk.generated.resources.my_capabilities import MyCapabilitiesResour
 from trellis_sdk.generated.resources.my_class import MyClassResource
 from trellis_sdk.generated.resources.my_class_post import MyClassPostResource
 from trellis_sdk.generated.resources.my_exam_link import MyExamLinkResource
+from trellis_sdk.generated.resources.my_guide import MyGuideResource
 from trellis_sdk.generated.resources.my_live_challenge import MyLiveChallengeResource
 from trellis_sdk.generated.resources.my_mistake import MyMistakeResource
 from trellis_sdk.generated.resources.my_question_set import MyQuestionSetResource
 from trellis_sdk.generated.resources.my_result import MyResultResource
+from trellis_sdk.generated.resources.my_review_game import MyReviewGameResource
 from trellis_sdk.generated.resources.my_video_assignment import MyVideoAssignmentResource
 from trellis_sdk.generated.resources.notification import NotificationResource
 from trellis_sdk.generated.resources.ops import OpsResource
@@ -184,6 +186,10 @@ class GeneratedResources:
         return MyExamLinkResource(self.http)
 
     @cached_property
+    def my_guide(self) -> MyGuideResource:
+        return MyGuideResource(self.http)
+
+    @cached_property
     def my_live_challenge(self) -> MyLiveChallengeResource:
         return MyLiveChallengeResource(self.http)
 
@@ -198,6 +204,10 @@ class GeneratedResources:
     @cached_property
     def my_result(self) -> MyResultResource:
         return MyResultResource(self.http)
+
+    @cached_property
+    def my_review_game(self) -> MyReviewGameResource:
+        return MyReviewGameResource(self.http)
 
     @cached_property
     def my_video_assignment(self) -> MyVideoAssignmentResource:

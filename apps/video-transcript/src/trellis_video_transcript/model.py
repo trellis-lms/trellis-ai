@@ -115,6 +115,7 @@ class TranscriptResult:
             body["track"] = {
                 "kind": self.captions.kind.value,
                 "sourceLanguage": self.captions.source_language,
+                "kindKnown": self.captions.kind_is_known,
             }
             if self.captions.source is not None:
                 body["source"] = self.captions.source

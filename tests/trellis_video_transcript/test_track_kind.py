@@ -7,7 +7,8 @@ import pytest
 from pydantic import SecretStr
 
 from trellis_core.json_types import JsonValue
-from trellis_video_transcript.model import TrackKind, TranscriptRequest
+from trellis_sdk.generated.models.video_transcript import RecordTranscriptResultRequest
+from trellis_video_transcript.model import Outcome, TrackKind, TranscriptRequest, TranscriptResult
 from trellis_video_transcript.sources.dami import DamiCaptionSource
 from trellis_video_transcript.sources.supadata import SupadataCaptionSource
 
@@ -19,25 +20,46 @@ def _answer_with(monkeypatch: pytest.MonkeyPatch, body: JsonValue) -> None:
     monkeypatch.setattr(httpx, "Client", partial(httpx.Client, transport=transport))
 
 
-@pytest.mark.parametrize(
-    "offsets_ms",
-    [(0, 2000), (0, 900)],
-    ids=["lines in turn", "overlapping lines"],
-)
-def test_supadata_never_claims_automatic_captions(
-    monkeypatch: pytest.MonkeyPatch, offsets_ms: tuple[int, int]
-) -> None:
-    content: list[JsonValue] = [
-        {"text": "Пример.", "offset": offset, "duration": 2000, "lang": "ru"}
-        for offset in offsets_ms
+def _rolling_lines(overlapping: int, pairs: int = 100) -> list[JsonValue]:
+    """``pairs + 1`` lines two seconds apart, the first ``overlapping`` still shown when the next starts."""
+    return [
+        {"text": "Пример.", "offset": i * 2000, "duration": 3000 if i < overlapping else 2000}
+        for i in range(pairs + 1)
     ]
-    _answer_with(
-        monkeypatch,
-        {"content": content, "lang": "ru", "availableLangs": ["ru"], "source": "native"},
-    )
+
+
+@pytest.mark.parametrize(
+    ("overlapping", "kind", "kind_is_known"),
+    [
+        (100, TrackKind.GENERATED, True),
+        (70, TrackKind.GENERATED, True),
+        (69, TrackKind.MANUAL, False),
+        (6, TrackKind.MANUAL, False),
+        (5, TrackKind.MANUAL, True),
+        (0, TrackKind.MANUAL, True),
+    ],
+)
+def test_supadata_reads_the_kind_from_how_many_lines_overlap(
+    monkeypatch: pytest.MonkeyPatch, overlapping: int, kind: TrackKind, kind_is_known: bool
+) -> None:
+    content = _rolling_lines(overlapping)
+    _answer_with(monkeypatch, {"content": content, "lang": "ru", "availableLangs": ["ru"]})
+    source = SupadataCaptionSource(SecretStr("fake"), 5, 5, 1000)
+
+    captions = source.fetch(REQUEST)
+
+    assert (captions.kind, captions.kind_is_known) == (kind, kind_is_known)
+    body = TranscriptResult(Outcome.READY, captions=captions).to_body()
+    track = RecordTranscriptResultRequest.model_validate(body).track
+    assert track is not None
+    assert track.kind_known is kind_is_known
+
+
+def test_supadata_cannot_tell_the_kind_of_a_single_line(monkeypatch: pytest.MonkeyPatch) -> None:
+    _answer_with(monkeypatch, {"content": _rolling_lines(0, pairs=0), "lang": "ru"})
     source = SupadataCaptionSource(SecretStr("fake"), 5, 5, 100)
 
-    assert source.fetch(REQUEST).kind is TrackKind.MANUAL
+    assert not source.fetch(REQUEST).kind_is_known
 
 
 @pytest.mark.parametrize(

@@ -12,7 +12,7 @@ trellis-backend. Length band and caption kind are the backend's own.
 | Topic | the same, over the 18 review topics, lead ≥ 0.10 | none |
 | Level | C1 when ≥ 150 words a minute **and** ≥ 15% of words outside the 2,000 most common (en, es, it, pt, ru) | none; no other level is assigned |
 | Availability | only when `availabilityKnown` is false: what the Apify actor `thenetaji/youtube-video-details-scraper` says | nothing is reported; retried, then DLQ |
-| Spoken language | only for `GENERATED` tracks: `py3langid` on the caption text, probability ≥ 0.99. Neither Supadata nor the Apify actor reports the audio language. Supadata does not say whether a track is automatic, so its tracks arrive as `MANUAL` | omitted; a `MANUAL` track can be a translation |
+| Spoken language | only for `GENERATED` tracks: `py3langid` on the caption text, probability ≥ 0.99. Neither Supadata nor the Apify actor reports the audio language. Supadata does not say whether a track is automatic, so it is read from the timing: 70% or more of lines overlapping the next is `GENERATED`, 5% or less is `MANUAL`, anything between is sent as `MANUAL` with `kindKnown: false` | omitted; a `MANUAL` track can be a translation |
 
 No title, or under 200 characters of speech: no kind and no topic.
 

@@ -7,9 +7,11 @@ API: https://docs.supadata.ai/get-transcript
 """
 
 import time
+from collections.abc import Sequence
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
 from http import HTTPStatus
+from itertools import pairwise
 from typing import Final
 
 import httpx
@@ -18,11 +20,13 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError
 from trellis_core.logs import get_logger
 from trellis_video_transcript.constants import (
     MS_PER_SECOND,
+    SUPADATA_AUTOMATIC_MIN_OVERLAP_SHARE,
     SUPADATA_JOB_URL_TEMPLATE,
     SUPADATA_KEY_HEADER,
     SUPADATA_MODE,
     SUPADATA_POLL_INTERVAL_S,
     SUPADATA_TRANSCRIPT_URL,
+    SUPADATA_UPLOADED_MAX_OVERLAP_SHARE,
     WATCH_URL_TEMPLATE,
 )
 from trellis_video_transcript.errors import CaptionsRefusedError, SourceUnavailableError
@@ -86,6 +90,22 @@ def _unavailable(
     key_rejected: bool = False,
 ) -> SourceUnavailableError:
     return SourceUnavailableError(code, reason, rest, key_rejected=key_rejected)
+
+
+def _kind_from_line_overlap(lines: Sequence[_Line]) -> TrackKind | None:
+    """``None`` when the timing does not settle whether the track is automatic."""
+    ordered = sorted(lines, key=lambda line: line.offset)
+    if len(ordered) < 2:
+        return None
+    overlapping = sum(
+        line.offset + line.duration > following.offset for line, following in pairwise(ordered)
+    )
+    share = overlapping / (len(ordered) - 1)
+    if share >= SUPADATA_AUTOMATIC_MIN_OVERLAP_SHARE:
+        return TrackKind.GENERATED
+    if share <= SUPADATA_UPLOADED_MAX_OVERLAP_SHARE:
+        return TrackKind.MANUAL
+    return None
 
 
 def _next_month_start(now: datetime) -> datetime:
@@ -182,12 +202,12 @@ class SupadataCaptionSource:
             raise CaptionsRefusedError(FailureCode.NO_CAPTIONS)
         if segments.cut:
             _log.warning("transcript truncated", video_id=request.video_id, kept=len(segments.kept))
+        kind = _kind_from_line_overlap(transcript.content)
         return Captions(
-            # The answer has no manual/automatic marker, and may be an uploaded translation. The
-            # backend reads the spoken language from GENERATED tracks, so claiming it would be
-            # wrong; the contract has no "unknown".
-            kind=TrackKind.MANUAL,
-            kind_is_known=False,
+            # An unknown track is sent as MANUAL: the backend reads the spoken language from
+            # GENERATED tracks, and an uploaded one can be a translation.
+            kind=kind or TrackKind.MANUAL,
+            kind_is_known=kind is not None,
             source_language=transcript.lang,
             segments=segments.kept,
             translation=None,

@@ -268,6 +268,14 @@ class MyExamLinkPaths:
     START_MY_LINK_ATTEMPT: Final = "/api/me/exam-links/{code}/attempts"
 
 
+class MyGuidePaths:
+    """Paths of the ``my-guide`` operations."""
+
+    LIST_MY_GUIDES: Final = "/api/me/guides"
+    IMPORT_MY_HIDDEN_GUIDES: Final = "/api/me/guides/import"
+    SET_MY_GUIDE: Final = "/api/me/guides/{role}/{key}"
+
+
 class MyLiveChallengePaths:
     """Paths of the ``my-live-challenge`` operations."""
 
@@ -297,6 +305,14 @@ class MyResultPaths:
 
     LIST_MY_RESULTS: Final = "/api/me/results"
     COUNT_MY_RESULTS: Final = "/api/me/results/counts"
+
+
+class MyReviewGamePaths:
+    """Paths of the ``my-review-game`` operations."""
+
+    LIST_REVIEW_GAMES: Final = "/api/me/review-games"
+    GET_REVIEW_GAME: Final = "/api/me/review-games/{roundId}"
+    SAVE_REVIEW_GAME_SCORE: Final = "/api/me/review-games/{roundId}/best"
 
 
 class MyVideoAssignmentPaths:
