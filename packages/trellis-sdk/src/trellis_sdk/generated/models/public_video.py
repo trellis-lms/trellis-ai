@@ -80,6 +80,7 @@ class PublicVideoView(BaseModel):
         populate_by_name=True,
     )
     caption_kind: Annotated[CaptionKind, Field(alias="captionKind")]
+    caption_kind_known: Annotated[bool, Field(alias="captionKindKnown")]
     channel_name: Annotated[str | None, Field(alias="channelName")] = None
     duration_seconds: Annotated[int | None, Field(alias="durationSeconds")] = None
     kind: Kind13 | None = None
@@ -125,7 +126,7 @@ class RecordVideoGroupsRequest(BaseModel):
     topic: Topic | None = None
 
 
-class Kind18(StrEnum):
+class Kind19(StrEnum):
     TALK = "TALK"
     INTERVIEW = "INTERVIEW"
     NEWS = "NEWS"
@@ -140,7 +141,7 @@ class VideoGroupsView(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    kind: Kind18 | None = None
+    kind: Kind19 | None = None
     level: Level | None = None
     topic: Topic | None = None
     video_id: Annotated[str, Field(alias="videoId")]

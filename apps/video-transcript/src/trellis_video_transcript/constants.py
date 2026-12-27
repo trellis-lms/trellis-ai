@@ -15,6 +15,12 @@ SUPADATA_JOB_URL_TEMPLATE: Final = "https://api.supadata.ai/v1/transcript/{job_i
 SUPADATA_KEY_HEADER: Final = "x-api-key"
 # "native" returns existing captions only; "generate" would spend credits on AI speech-to-text.
 SUPADATA_MODE: Final = "native"
+# The answer does not say how a track was made, but its timing does: YouTube's automatic captions
+# roll, so a line is still on screen when the next starts, while uploaded lines follow in turn.
+# Measured: 79-100% of lines overlap in automatic tracks, 0-1% in uploaded ones. Between the two
+# shares the kind stays unknown.
+SUPADATA_AUTOMATIC_MIN_OVERLAP_SHARE: Final = 0.70
+SUPADATA_UPLOADED_MAX_OVERLAP_SHARE: Final = 0.05
 # The docs recommend polling an asynchronous job (videos over 20 minutes) about once a second.
 SUPADATA_POLL_INTERVAL_S: Final = 1.0
 
