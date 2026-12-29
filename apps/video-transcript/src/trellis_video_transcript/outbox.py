@@ -5,6 +5,11 @@ it is sent, so a backend outage costs neither the event's attempts nor a second 
 fetch. One row per transcript; the row goes away when the backend accepts it. The backend applies
 only the first result of a pending transcript, so sending one twice is harmless. A result names the
 request it answers, and the backend refuses one that a newer request has superseded.
+
+A report is mostly sent from the retry thread, outside the event that produced it, so the event's
+correlation id is kept in the file and bound again for each send. It has a table of its own, keyed by
+event: an older worker still reads and writes ``pending_report`` in the same file, and a report
+stored without an id is sent without one.
 """
 
 import sqlite3
@@ -15,11 +20,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
+import structlog
 from pydantic import ValidationError
 
 from trellis_core.backoff import Backoff
 from trellis_core.errors import ConfigurationError, PermanentError
-from trellis_core.logs import get_logger
+from trellis_core.logs import LogKeys, bound_log_context, get_logger
 from trellis_sdk.errors import (
     BadRequestError,
     ConflictError,
@@ -62,6 +68,12 @@ CREATE TABLE IF NOT EXISTS pending_report (
     next_at       REAL
 )
 """
+_CORRELATION_SCHEMA: Final = """
+CREATE TABLE IF NOT EXISTS report_correlation (
+    event_id       TEXT PRIMARY KEY,
+    correlation_id TEXT NOT NULL
+)
+"""
 
 
 @dataclass(frozen=True)
@@ -73,6 +85,7 @@ class PendingReport:
     """A fetch result, not a give-up: a later event for the transcript must not fetch again."""
     retry_since: float
     attempts: int
+    correlation_id: str | None
 
 
 @dataclass(frozen=True)
@@ -91,6 +104,7 @@ class ReportStore:
             path.touch(mode=0o600)
             self._db = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
             self._db.execute(_SCHEMA)
+            self._db.execute(_CORRELATION_SCHEMA)
         except (OSError, sqlite3.Error) as exc:
             raise ConfigurationError(
                 f"cannot open the report store in {directory}: set TRELLIS_STATE_DIR to a writable "
@@ -101,8 +115,22 @@ class ReportStore:
         with self._lock:
             self._db.close()
 
-    def put(self, transcript_id: str, event_id: str, body: str, reusable: bool, now: float) -> None:
+    def put(
+        self,
+        transcript_id: str,
+        event_id: str,
+        body: str,
+        reusable: bool,
+        now: float,
+        correlation_id: str | None,
+    ) -> None:
         with self._lock:
+            # First, so that no report is ever due before its id is there.
+            if correlation_id is not None:
+                self._db.execute(
+                    "INSERT OR REPLACE INTO report_correlation VALUES (?, ?)",
+                    (event_id, correlation_id),
+                )
             self._db.execute(
                 "INSERT OR REPLACE INTO pending_report VALUES (?, ?, ?, ?, ?, ?, 0, ?)",
                 (transcript_id, event_id, body, int(reusable), now, now, now),
@@ -110,14 +138,15 @@ class ReportStore:
 
     def get(self, transcript_id: str) -> PendingReport | None:
         with self._lock:
-            row: tuple[str, str, str, int, float, int] | None = self._db.execute(
-                "SELECT transcript_id, event_id, body, reusable, retry_since, attempts "
-                "FROM pending_report WHERE transcript_id = ?",
+            row: tuple[str, str, str, int, float, int, str | None] | None = self._db.execute(
+                "SELECT transcript_id, event_id, body, reusable, retry_since, attempts, "
+                "correlation_id FROM pending_report LEFT JOIN report_correlation USING (event_id) "
+                "WHERE transcript_id = ?",
                 (transcript_id,),
             ).fetchone()
         if row is None:
             return None
-        return PendingReport(row[0], row[1], row[2], bool(row[3]), row[4], row[5])
+        return PendingReport(row[0], row[1], row[2], bool(row[3]), row[4], row[5], row[6])
 
     def due(self, now: float) -> list[str]:
         with self._lock:
@@ -151,6 +180,10 @@ class ReportStore:
             self._db.execute(
                 "DELETE FROM pending_report WHERE transcript_id = ? AND body = ?",
                 (report.transcript_id, report.body),
+            )
+            self._db.execute(
+                "DELETE FROM report_correlation "
+                "WHERE event_id NOT IN (SELECT event_id FROM pending_report)"
             )
 
     def stats(self, now: float) -> PendingStats:
@@ -238,6 +271,7 @@ class ReportOutbox:
             _encode(body),
             reusable,
             self._clock(),
+            _bound_correlation_id(),
         )
         self._deliver(transcript_id)
 
@@ -253,15 +287,20 @@ class ReportOutbox:
         for transcript_id in self._store.due(self._clock()):
             if self._stop.is_set():
                 return
-            try:
-                self._deliver(transcript_id)
-            except PermanentError as exc:
-                # The event is long acknowledged, so there is no DLQ for it: a human must look.
-                _log.error(
-                    "backend rejected a pending report",
-                    transcript_id=transcript_id,
-                    reason=type(exc).__name__,
-                )
+            report = self._store.get(transcript_id)
+            if report is None:
+                continue
+            # Without a stored id the context stays as it is.
+            with bound_log_context(**{LogKeys.CORRELATION_ID: report.correlation_id}):
+                try:
+                    self._deliver(transcript_id)
+                except PermanentError as exc:
+                    # The event is long acknowledged, so there is no DLQ for it: a human must look.
+                    _log.error(
+                        "backend rejected a pending report",
+                        transcript_id=transcript_id,
+                        reason=type(exc).__name__,
+                    )
 
     def _run(self) -> None:
         while not self._stop.wait(_TICK_S):
@@ -306,6 +345,7 @@ class ReportOutbox:
                     _encode(_request_body(failed, body.attempt)),
                     False,
                     self._clock(),
+                    report.correlation_id,
                 )
                 self._send(transcript_id)
             raise
@@ -348,6 +388,11 @@ class ReportOutbox:
             pending=stats.count,
             oldest_age_s=round(stats.oldest_age_s),
         )
+
+
+def _bound_correlation_id() -> str | None:
+    value = structlog.contextvars.get_contextvars().get(LogKeys.CORRELATION_ID)
+    return value if isinstance(value, str) else None
 
 
 def _request_body(result: TranscriptResult, attempt: int) -> RecordTranscriptResultRequest:
