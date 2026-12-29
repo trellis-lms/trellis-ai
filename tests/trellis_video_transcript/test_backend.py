@@ -5,6 +5,7 @@ from datetime import timedelta
 from pathlib import Path
 
 import pytest
+import structlog
 from pydantic import ValidationError
 
 from tests.trellis_video_transcript.fakes import (
@@ -16,6 +17,7 @@ from tests.trellis_video_transcript.fakes import (
 )
 from trellis_core.backoff import Backoff
 from trellis_core.errors import TrellisError
+from trellis_core.logs import LogKeys, bound_log_context
 from trellis_events.envelope import Envelope
 from trellis_events.generated.video_transcript_requested_v1 import (
     EVENT_TYPE,
@@ -186,3 +188,33 @@ def test_keys_never_read_leave_the_catalog_unread() -> None:
 
     assert snapshot.unread
     assert snapshot.changed_at is None
+
+
+class _CorrelationSink(_Sink):
+    """Notes the correlation id the client would send: the one bound when it is called."""
+
+    def __init__(self, reachable: bool = True) -> None:
+        super().__init__(reachable)
+        self.correlation_ids: list[object] = []
+
+    def send(self, transcript_id: str, body: RecordTranscriptResultRequest) -> None:
+        super().send(transcript_id, body)
+        bound = structlog.contextvars.get_contextvars()
+        self.correlation_ids.append(bound.get(LogKeys.CORRELATION_ID))
+
+
+@pytest.mark.parametrize("correlation_id", ["request-0001", None])
+def test_a_report_sent_after_a_restart_keeps_its_correlation_id(
+    tmp_path: Path, correlation_id: str | None
+) -> None:
+    before = _outbox(tmp_path, _Sink(reachable=False))
+    with bound_log_context(**{LogKeys.CORRELATION_ID: correlation_id}):
+        before.submit("1", "event", 1, TranscriptResult.failed(FailureCode.NO_CAPTIONS))
+    before.close()
+    sink = _CorrelationSink()
+    store = ReportStore(tmp_path)
+    store.restart(0.0)
+
+    ReportOutbox(store, sink, Backoff(base_delay_ms=1, max_delay_ms=1), 60).flush_due()
+
+    assert sink.correlation_ids == [correlation_id]
