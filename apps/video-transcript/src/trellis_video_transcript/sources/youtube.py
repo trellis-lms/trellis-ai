@@ -123,7 +123,8 @@ def classify(error: Exception) -> CaptionsRefusedError | SourceUnavailableError 
 
 
 def select_track(tracks: Iterable[Transcript], language: str) -> Transcript:
-    """Exact language first, then the same primary language; a manual track beats a generated one."""
+    """Exact language first, then the same primary language; a manual track beats a generated one.
+    A video without the language gives its own captions, see :func:`_own_track`."""
     candidates = list(tracks)
     if not candidates:
         raise CaptionsRefusedError(FailureCode.NO_CAPTIONS)
@@ -136,8 +137,23 @@ def select_track(tracks: Iterable[Transcript], language: str) -> Transcript:
         found = [track for track in candidates if matches(track.language_code)]
         if found:
             return min(found, key=lambda track: track.is_generated)
-    raise CaptionsRefusedError(
-        FailureCode.LANGUAGE_UNAVAILABLE, tuple(track.language_code for track in candidates)
+    return _own_track(candidates)
+
+
+def _own_track(candidates: list[Transcript]) -> Transcript:
+    """The captions of what is spoken: the automatic track tells the language, and a manual track
+    in it reads better. Without an automatic track, the first one listed."""
+    spoken = next((track for track in candidates if track.is_generated), None)
+    if spoken is None:
+        return candidates[0]
+    language = base_language(spoken.language_code)
+    return next(
+        (
+            track
+            for track in candidates
+            if not track.is_generated and base_language(track.language_code) == language
+        ),
+        spoken,
     )
 
 
@@ -168,7 +184,12 @@ class YoutubeCaptionSource:
         self, request: TranscriptRequest, track: Transcript
     ) -> tuple[Segment, ...] | None:
         target = request.translate_to
-        if target is None or base_language(target) == base_language(track.language_code):
+        # Captions in another language than the asked one are kept without a translation.
+        if (
+            target is None
+            or base_language(track.language_code) != base_language(request.language)
+            or base_language(target) == base_language(track.language_code)
+        ):
             return None
         available = {item.language_code.lower() for item in track.translation_languages}
         if not track.is_translatable or target.lower() not in available:

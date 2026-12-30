@@ -11,6 +11,10 @@ keys. The environment's keys and the file order apply only with `control = "loca
 reporting are separate: a result is stored locally until the backend accepts it
 ([runtime reference](../../guide/reference.md#running-a-worker-in-a-container)).
 
+A video without the asked language gives the captions it has: YouTube's spoken-language track, or the
+answer Dami or Supadata already made in another language, reported under its own language. The
+backend keeps them as that language's transcript, so no source is called twice for them.
+
 | Document | Purpose / status | Affected areas | Commits |
 | --- | --- | --- | --- |
 | [caption-sources-plan.md](caption-sources-plan.md) | Draft for owner review, 2026-12-21: source registry; order, caps and API keys an admin changes at runtime (keys entered on the page, stored encrypted: owner decision 2026-12-21) | trellis-ai `apps/video-transcript`; backend `trellis-learning-content` (policy, usage, permission, OpenAPI); web admin page | phase A: PR 13; phase C: branch `feat/TL-208-worker-policy` |

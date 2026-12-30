@@ -31,6 +31,9 @@ from trellis_video_transcript.constants import (
 )
 from trellis_video_transcript.model import Segment
 
+# The tags the backend accepts, and the ISO 639-2 codes that name no one language.
+_LANGUAGE_TAG: Final = re.compile(r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$")
+_NO_LANGUAGE: Final = frozenset({"mis", "mul", "und", "zxx"})
 _CLOSERS: Final = f"[{re.escape(SENTENCE_CLOSERS)}]*"
 _ENDS_SENTENCE: Final = re.compile(f"[{re.escape(SENTENCE_END_MARKS)}]{_CLOSERS}$")
 # One match per sentence end anywhere in a line, not only at its end.
@@ -68,6 +71,11 @@ class TimedText:
 
 def base_language(code: str) -> str:
     return code.lower().split("-")[0]
+
+
+def names_a_language(code: str) -> bool:
+    """Whether captions tagged ``code`` can be delivered as captions of that language."""
+    return bool(_LANGUAGE_TAG.match(code)) and base_language(code) not in _NO_LANGUAGE
 
 
 @dataclass(frozen=True)

@@ -27,7 +27,12 @@ from trellis_video_transcript.constants import (
 )
 from trellis_video_transcript.errors import CaptionsRefusedError, SourceUnavailableError
 from trellis_video_transcript.model import Captions, FailureCode, TrackKind, TranscriptRequest
-from trellis_video_transcript.sources.segments import TimedText, base_language, bound_segments
+from trellis_video_transcript.sources.segments import (
+    TimedText,
+    base_language,
+    bound_segments,
+    names_a_language,
+)
 
 _log = get_logger(__name__)
 
@@ -194,8 +199,9 @@ class DamiCaptionSource:
         raise _unavailable("no transcript record")
 
     def _captions(self, request: TranscriptRequest, transcript: _Transcript) -> Captions:
-        # ``languages`` is a preference, not a filter: another language can come back.
-        if base_language(transcript.language) != base_language(request.language):
+        # ``languages`` is a preference, not a filter: a video without it answers in its own
+        # language, which is delivered as such; the run is paid for either way.
+        if not names_a_language(transcript.language):
             raise CaptionsRefusedError(FailureCode.LANGUAGE_UNAVAILABLE, (transcript.language,))
         snippets = [TimedText(line.text, line.start, line.duration) for line in transcript.segments]
         segments = bound_segments(snippets, self._max_segments)
