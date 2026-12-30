@@ -44,6 +44,9 @@ dev = [
 [tool.uv]
 package = false
 default-groups = ["dev"]
+# Wheels of NumPy 2.4 and later need an x86-64-v2 CPU and fail to import on the plain virtual CPU of
+# many virtual machines; 2.3 runs on any x86-64. Lift this only where every host has x86-64-v2.
+constraint-dependencies = ["numpy<2.4"]
 
 [tool.uv.workspace]
 members = ["packages/*", "apps/*"]
