@@ -117,7 +117,7 @@ class Quiz(StrEnum):
     WAITING = "WAITING"
 
 
-class Status10(StrEnum):
+class Status11(StrEnum):
     OVERDUE = "OVERDUE"
     NOT_STARTED = "NOT_STARTED"
     STARTED = "STARTED"
@@ -136,7 +136,7 @@ class RosterStudentView(BaseModel):
     former_member: Annotated[bool, Field(alias="formerMember")]
     name: str | None = None
     quiz: Quiz | None = None
-    status: Status10
+    status: Status11
     steps_done: Annotated[int, Field(alias="stepsDone")]
     student_id: Annotated[str, Field(alias="studentId")]
 

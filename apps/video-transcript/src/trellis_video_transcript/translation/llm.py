@@ -14,32 +14,41 @@ from pydantic import (
     ValidationError,
     model_validator,
 )
-from pydantic_ai import Agent, ModelRetry, RunContext
+from pydantic_ai import Agent, ModelRetry, NativeOutput, RunContext
 from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError, UnexpectedModelBehavior
 from pydantic_ai.models.anthropic import AnthropicModel
 from pydantic_ai.models.google import GoogleModel
-from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.models.openai import OpenAIChatModel, OpenAIChatModelSettings
 from pydantic_ai.providers.anthropic import AnthropicProvider
 from pydantic_ai.providers.google import GoogleProvider
 from pydantic_ai.providers.openai import OpenAIProvider
 from pydantic_ai.settings import ModelSettings
+from pydantic_ai.usage import RunUsage
 
 from trellis_core.logs import get_logger
 from trellis_video_transcript.translation.config import VideoTranslationConfig
 from trellis_video_transcript.translation.constants import (
     AUTH_STATUS_CODES,
     DEFAULT_BATCH_SIZE,
+    KEY_REFUSED_MARKERS,
     MAX_MEANING_CHARS,
     MAX_WORD_CHARS,
+    NO_CREDIT_MARKERS,
+    NO_CREDIT_STATUS,
+    OPENAI_REASONING_OFF_PREFIX,
     OUTPUT_RETRIES,
-    QUOTA_STATUS_CODES,
+    RATE_LIMIT_STATUS,
     SERVER_ERROR_STATUS_FLOOR,
+    UNKNOWN_MODEL_MARKERS,
+    UNKNOWN_MODEL_STATUS,
     WORDS_PER_DEFAULT_BATCH,
     LlmProvider,
 )
 from trellis_video_transcript.translation.errors import (
     ProviderQuotaError,
+    ProviderRejectedError,
     ProviderUnavailableError,
+    Rejection,
     TranslationRefusedError,
 )
 from trellis_video_transcript.translation.model import (
@@ -121,16 +130,29 @@ class PydanticAiTranslator:
         self.provider = provider
         self._word_meanings = word_meanings
         self.model_name = model.model_name
+        self._usage = RunUsage()
+        settings = ModelSettings(max_tokens=max_output_tokens, timeout=timeout_s)
+        # OpenAI's newest models take no function call while reasoning; its JSON schema output does.
+        openai_model = provider is LlmProvider.OPENAI
+        if openai_model and self.model_name.startswith(OPENAI_REASONING_OFF_PREFIX):
+            settings = OpenAIChatModelSettings(
+                max_tokens=max_output_tokens, timeout=timeout_s, openai_reasoning_effort="none"
+            )
         self._agent = Agent(
             model,
             deps_type=int,
-            output_type=TranslationAnswer,
+            output_type=NativeOutput(TranslationAnswer) if openai_model else TranslationAnswer,
             system_prompt=WORDS_SYSTEM_PROMPT if word_meanings else SYSTEM_PROMPT,
             retries=OUTPUT_RETRIES,
-            model_settings=ModelSettings(max_tokens=max_output_tokens, timeout=timeout_s),
+            model_settings=settings,
         )
 
         self._agent.output_validator(_one_per_line)
+
+    def take_usage(self) -> RunUsage:
+        """The tokens used since the last call, answered or not."""
+        used, self._usage = self._usage, RunUsage()
+        return used
 
     def close(self) -> None:
         # The HTTP clients live as long as the process, which exits right after the worker closes.
@@ -149,7 +171,7 @@ class PydanticAiTranslator:
             lines, context, source_language, target_language, word_limit=word_limit
         )
         try:
-            result = self._agent.run_sync(prompt, deps=len(lines))
+            result = self._agent.run_sync(prompt, deps=len(lines), usage=self._usage)
         except ModelHTTPError as exc:
             raise _classify(exc) from exc
         except ModelAPIError as exc:
@@ -200,26 +222,41 @@ def _one_per_line(ctx: RunContext[int], answer: TranslationAnswer) -> Translatio
 
 def _classify(exc: ModelHTTPError) -> Exception:
     status = exc.status_code
-    if status in QUOTA_STATUS_CODES:
-        return ProviderQuotaError(f"status {status}")
-    if status in AUTH_STATUS_CODES:
-        return TranslationRefusedError(TranslationFailureCode.NOT_CONFIGURED, f"status {status}")
+    # Only the status is put in the error: a vendor's body may repeat the key.
+    body = str(exc.body)
+    reason = f"status {status}"
+    if status in AUTH_STATUS_CODES or any(marker in body for marker in KEY_REFUSED_MARKERS):
+        return ProviderRejectedError(Rejection.KEY_REFUSED, reason)
+    if status == NO_CREDIT_STATUS or any(marker in body for marker in NO_CREDIT_MARKERS):
+        return ProviderRejectedError(Rejection.NO_CREDIT, reason)
+    if status == RATE_LIMIT_STATUS:
+        return ProviderQuotaError(reason)
+    if status == UNKNOWN_MODEL_STATUS or any(marker in body for marker in UNKNOWN_MODEL_MARKERS):
+        return ProviderRejectedError(Rejection.UNKNOWN_MODEL, reason)
     if status >= SERVER_ERROR_STATUS_FLOOR:
-        return ProviderUnavailableError(f"status {status}")
-    return TranslationRefusedError(TranslationFailureCode.UPSTREAM_ERROR, f"status {status}")
+        return ProviderUnavailableError(reason)
+    return TranslationRefusedError(TranslationFailureCode.UPSTREAM_ERROR, reason)
 
 
 class FailoverTranslator:
-    """Tries each translator in order; only a quota or rate limit moves on to the next."""
+    """Tries each translator in order. A limit moves on to the next; so does a provider that rejects
+    the key, has no credit or does not know the model, which is then left out."""
 
     def __init__(self, translators: Sequence[PydanticAiTranslator]) -> None:
         if not translators:
             raise ValueError("at least one translator is required")
-        self._translators = tuple(translators)
+        self._translators = list(translators)
+        self._rejections: list[Rejection] = []
 
     def close(self) -> None:
         for translator in self._translators:
             translator.close()
+
+    def key_refused(self, provider: LlmProvider) -> None:
+        """A provider refused its key."""
+
+    def finish(self) -> None:
+        """The job is over."""
 
     def translate(
         self,
@@ -229,8 +266,8 @@ class FailoverTranslator:
         source_language: str,
         target_language: str,
     ) -> TranslatedBatch:
-        last: ProviderQuotaError | None = None
-        for translator in self._translators:
+        limited: ProviderQuotaError | None = None
+        for translator in tuple(self._translators):
             try:
                 return translator.translate(
                     lines,
@@ -240,13 +277,31 @@ class FailoverTranslator:
                 )
             except ProviderQuotaError as quota:
                 _log.warning(
-                    "provider quota exhausted, trying the next one",
+                    "provider limit reached, trying the next one",
                     provider=translator.provider.value,
                     model=translator.model_name,
                 )
-                last = quota
-        # Every provider is out of quota: a later retry may find one refilled.
-        raise ProviderUnavailableError("every configured provider is out of quota") from last
+                limited = quota
+            except ProviderRejectedError as rejected:
+                _log.error(
+                    "provider rejected the request, trying the next one",
+                    provider=translator.provider.value,
+                    model=translator.model_name,
+                    reason=rejected.rejection.value,
+                )
+                self._translators.remove(translator)
+                self._rejections.append(rejected.rejection)
+                if rejected.rejection is Rejection.KEY_REFUSED:
+                    self.key_refused(translator.provider)
+        if limited is not None:
+            # A later retry may find the limit lifted.
+            raise ProviderUnavailableError("every usable provider is at its limit") from limited
+        code = (
+            TranslationFailureCode.NOT_CONFIGURED
+            if all(rejection is Rejection.KEY_REFUSED for rejection in self._rejections)
+            else TranslationFailureCode.UPSTREAM_ERROR
+        )
+        raise TranslationRefusedError(code, "no configured provider accepts the request")
 
 
 def select_translator(

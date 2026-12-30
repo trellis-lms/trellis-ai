@@ -51,12 +51,18 @@ class GuestExamLinkResource:
         return ExamLinkView.model_validate_json(response.content)
 
     def start_guest_attempt(
-        self, code: str, *, x_trellis_guest_key: str | None = None
+        self,
+        code: str,
+        *,
+        x_trellis_guest_key: str | None = None,
+        trellis_device: str | None = None,
     ) -> AttemptView:
         """``POST /api/guest/exam-links/{code}/attempts``."""
         headers: dict[str, str] = {}
         if x_trellis_guest_key is not None:
             headers[HeaderName.X_TRELLIS_GUEST_KEY] = x_trellis_guest_key
+        if trellis_device is not None:
+            headers[HeaderName.TRELLIS_DEVICE] = trellis_device
         response = self._http.request(
             HttpMethod.POST,
             GuestExamLinkPaths.START_GUEST_ATTEMPT.format(code=quote(str(code), safe="")),
@@ -65,12 +71,19 @@ class GuestExamLinkResource:
         return AttemptView.model_validate_json(response.content)
 
     def get_guest_attempt(
-        self, code: str, attempt_id: str, *, x_trellis_guest_key: str | None = None
+        self,
+        code: str,
+        attempt_id: str,
+        *,
+        x_trellis_guest_key: str | None = None,
+        trellis_device: str | None = None,
     ) -> AttemptView:
         """``GET /api/guest/exam-links/{code}/attempts/{attemptId}``."""
         headers: dict[str, str] = {}
         if x_trellis_guest_key is not None:
             headers[HeaderName.X_TRELLIS_GUEST_KEY] = x_trellis_guest_key
+        if trellis_device is not None:
+            headers[HeaderName.TRELLIS_DEVICE] = trellis_device
         response = self._http.request(
             HttpMethod.GET,
             GuestExamLinkPaths.GET_GUEST_ATTEMPT.format(
@@ -87,11 +100,14 @@ class GuestExamLinkResource:
         body: list[AnswerRequest],
         *,
         x_trellis_guest_key: str | None = None,
+        trellis_device: str | None = None,
     ) -> AnswerResultsView:
         """``PUT /api/guest/exam-links/{code}/attempts/{attemptId}/answers``."""
         headers: dict[str, str] = {}
         if x_trellis_guest_key is not None:
             headers[HeaderName.X_TRELLIS_GUEST_KEY] = x_trellis_guest_key
+        if trellis_device is not None:
+            headers[HeaderName.TRELLIS_DEVICE] = trellis_device
         response = self._http.request(
             HttpMethod.PUT,
             GuestExamLinkPaths.SAVE_GUEST_ANSWERS.format(
@@ -111,11 +127,14 @@ class GuestExamLinkResource:
         body: list[AnswerRequest],
         *,
         x_trellis_guest_key: str | None = None,
+        trellis_device: str | None = None,
     ) -> AttemptReceiptView:
         """``POST /api/guest/exam-links/{code}/attempts/{attemptId}/hand-in``."""
         headers: dict[str, str] = {}
         if x_trellis_guest_key is not None:
             headers[HeaderName.X_TRELLIS_GUEST_KEY] = x_trellis_guest_key
+        if trellis_device is not None:
+            headers[HeaderName.TRELLIS_DEVICE] = trellis_device
         response = self._http.request(
             HttpMethod.POST,
             GuestExamLinkPaths.HAND_IN_GUEST_ATTEMPT.format(
@@ -135,11 +154,14 @@ class GuestExamLinkResource:
         body: list[LeaveRequest],
         *,
         x_trellis_guest_key: str | None = None,
+        trellis_device: str | None = None,
     ) -> LeaveStateView:
         """``POST /api/guest/exam-links/{code}/attempts/{attemptId}/leaves``."""
         headers: dict[str, str] = {}
         if x_trellis_guest_key is not None:
             headers[HeaderName.X_TRELLIS_GUEST_KEY] = x_trellis_guest_key
+        if trellis_device is not None:
+            headers[HeaderName.TRELLIS_DEVICE] = trellis_device
         response = self._http.request(
             HttpMethod.POST,
             GuestExamLinkPaths.RECORD_GUEST_LEAVES.format(

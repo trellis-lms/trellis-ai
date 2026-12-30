@@ -7,13 +7,19 @@ from trellis_sdk.generated.endpoints.paths import AuthPaths
 from trellis_sdk.generated.models.auth import (
     ActionTokenRequest,
     AuthenticatedUser,
+    AuthorizationRedirect,
     AuthTokens,
     ForgotPasswordRequest,
     LoginRequest,
     LogoutRequest,
+    OAuthAuthorizationRequest,
+    OAuthLinkRequest,
+    OAuthSignInRequest,
     RefreshRequest,
     RegisterRequest,
+    ResendVerificationRequest,
     ResetPasswordRequest,
+    TemporaryPasswordRequest,
 )
 from trellis_sdk.http import TrellisHttpClient
 
@@ -54,6 +60,33 @@ class AuthResource:
         response = self._http.request(HttpMethod.GET, AuthPaths.ME)
         return AuthenticatedUser.model_validate_json(response.content)
 
+    def oauth_authorization(self, body: OAuthAuthorizationRequest) -> AuthorizationRedirect:
+        """``POST /api/auth/oauth/authorization``."""
+        response = self._http.request(
+            HttpMethod.POST,
+            AuthPaths.OAUTH_AUTHORIZATION,
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return AuthorizationRedirect.model_validate_json(response.content)
+
+    def oauth_link(self, body: OAuthLinkRequest) -> AuthTokens:
+        """``POST /api/auth/oauth/link``."""
+        response = self._http.request(
+            HttpMethod.POST,
+            AuthPaths.OAUTH_LINK,
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return AuthTokens.model_validate_json(response.content)
+
+    def oauth_sign_in(self, body: OAuthSignInRequest) -> AuthTokens:
+        """``POST /api/auth/oauth/sign-in``."""
+        response = self._http.request(
+            HttpMethod.POST,
+            AuthPaths.OAUTH_SIGN_IN,
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return AuthTokens.model_validate_json(response.content)
+
     def refresh(self, body: RefreshRequest) -> AuthTokens:
         """``POST /api/auth/refresh``."""
         response = self._http.request(
@@ -71,6 +104,14 @@ class AuthResource:
             json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
         )
 
+    def resend_verification(self, body: ResendVerificationRequest) -> None:
+        """``POST /api/auth/resend-verification``."""
+        self._http.request(
+            HttpMethod.POST,
+            AuthPaths.RESEND_VERIFICATION,
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+
     def reset_password(self, body: ResetPasswordRequest) -> None:
         """``POST /api/auth/reset-password``."""
         self._http.request(
@@ -78,6 +119,15 @@ class AuthResource:
             AuthPaths.RESET_PASSWORD,
             json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
         )
+
+    def temporary_password(self, body: TemporaryPasswordRequest) -> AuthTokens:
+        """``POST /api/auth/temporary-password``."""
+        response = self._http.request(
+            HttpMethod.POST,
+            AuthPaths.TEMPORARY_PASSWORD,
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return AuthTokens.model_validate_json(response.content)
 
     def verify_email(self, body: ActionTokenRequest) -> None:
         """``POST /api/auth/verify-email``."""

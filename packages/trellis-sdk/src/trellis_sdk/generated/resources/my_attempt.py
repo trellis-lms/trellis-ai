@@ -30,11 +30,19 @@ class MyAttemptResource:
     def __init__(self, http: TrellisHttpClient) -> None:
         self._http = http
 
-    def start_my_attempt(self, round_id: str, *, idempotency_key: str | None = None) -> AttemptView:
+    def start_my_attempt(
+        self,
+        round_id: str,
+        *,
+        idempotency_key: str | None = None,
+        trellis_device: str | None = None,
+    ) -> AttemptView:
         """``POST /api/me/assignments/{roundId}/attempts``."""
         headers: dict[str, str] = {}
         if idempotency_key is not None:
             headers[HeaderName.IDEMPOTENCY_KEY] = idempotency_key
+        if trellis_device is not None:
+            headers[HeaderName.TRELLIS_DEVICE] = trellis_device
         response = self._http.request(
             HttpMethod.POST,
             MyAttemptPaths.START_MY_ATTEMPT.format(roundId=quote(str(round_id), safe="")),
@@ -42,41 +50,63 @@ class MyAttemptResource:
         )
         return AttemptView.model_validate_json(response.content)
 
-    def get_my_attempt(self, attempt_id: str) -> AttemptView:
+    def get_my_attempt(self, attempt_id: str, *, trellis_device: str | None = None) -> AttemptView:
         """``GET /api/me/attempts/{attemptId}``."""
+        headers: dict[str, str] = {}
+        if trellis_device is not None:
+            headers[HeaderName.TRELLIS_DEVICE] = trellis_device
         response = self._http.request(
             HttpMethod.GET,
             MyAttemptPaths.GET_MY_ATTEMPT.format(attemptId=quote(str(attempt_id), safe="")),
+            headers=headers,
         )
         return AttemptView.model_validate_json(response.content)
 
-    def save_my_answers(self, attempt_id: str, body: list[AnswerRequest]) -> AnswerResultsView:
+    def save_my_answers(
+        self, attempt_id: str, body: list[AnswerRequest], *, trellis_device: str | None = None
+    ) -> AnswerResultsView:
         """``PUT /api/me/attempts/{attemptId}/answers``."""
+        headers: dict[str, str] = {}
+        if trellis_device is not None:
+            headers[HeaderName.TRELLIS_DEVICE] = trellis_device
         response = self._http.request(
             HttpMethod.PUT,
             MyAttemptPaths.SAVE_MY_ANSWERS.format(attemptId=quote(str(attempt_id), safe="")),
+            headers=headers,
             json=_SAVE_MY_ANSWERS_BODY.dump_python(
                 body, mode="json", by_alias=True, exclude_none=True
             ),
         )
         return AnswerResultsView.model_validate_json(response.content)
 
-    def hand_in_my_attempt(self, attempt_id: str, body: list[AnswerRequest]) -> AttemptReceiptView:
+    def hand_in_my_attempt(
+        self, attempt_id: str, body: list[AnswerRequest], *, trellis_device: str | None = None
+    ) -> AttemptReceiptView:
         """``POST /api/me/attempts/{attemptId}/hand-in``."""
+        headers: dict[str, str] = {}
+        if trellis_device is not None:
+            headers[HeaderName.TRELLIS_DEVICE] = trellis_device
         response = self._http.request(
             HttpMethod.POST,
             MyAttemptPaths.HAND_IN_MY_ATTEMPT.format(attemptId=quote(str(attempt_id), safe="")),
+            headers=headers,
             json=_SAVE_MY_ANSWERS_BODY.dump_python(
                 body, mode="json", by_alias=True, exclude_none=True
             ),
         )
         return AttemptReceiptView.model_validate_json(response.content)
 
-    def record_my_leaves(self, attempt_id: str, body: list[LeaveRequest]) -> LeaveStateView:
+    def record_my_leaves(
+        self, attempt_id: str, body: list[LeaveRequest], *, trellis_device: str | None = None
+    ) -> LeaveStateView:
         """``POST /api/me/attempts/{attemptId}/leaves``."""
+        headers: dict[str, str] = {}
+        if trellis_device is not None:
+            headers[HeaderName.TRELLIS_DEVICE] = trellis_device
         response = self._http.request(
             HttpMethod.POST,
             MyAttemptPaths.RECORD_MY_LEAVES.format(attemptId=quote(str(attempt_id), safe="")),
+            headers=headers,
             json=_RECORD_MY_LEAVES_BODY.dump_python(
                 body, mode="json", by_alias=True, exclude_none=True
             ),

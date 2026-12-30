@@ -18,10 +18,50 @@ class AuthMethods(BaseModel):
     password: bool
 
 
+class ClientFeatureFlags(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    classes: Annotated[bool, Field(description="Whether classes are open.")]
+    exams: Annotated[
+        bool, Field(description="Whether exams and everything made of exam questions are open.")
+    ]
+    guest_exam_links: Annotated[
+        bool,
+        Field(
+            alias="guestExamLinks",
+            description="Whether an exam can be taken through its link without an account.",
+        ),
+    ]
+    my_learning: Annotated[
+        bool,
+        Field(
+            alias="myLearning",
+            description="Whether review cards, saved items and streaks are open.",
+        ),
+    ]
+    notification_search: Annotated[
+        bool,
+        Field(
+            alias="notificationSearch",
+            description="Whether the notification list has a search box.",
+        ),
+    ]
+    video_transcripts: Annotated[
+        bool,
+        Field(
+            alias="videoTranscripts",
+            description="Whether self-study video and flashcard review are released.",
+        ),
+    ]
+
+
 class AppConfig(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
         populate_by_name=True,
     )
     auth_methods: Annotated[AuthMethods, Field(alias="authMethods")]
-    feature_flags: Annotated[dict[str, bool], Field(alias="featureFlags")]
+    feature_flags: Annotated[ClientFeatureFlags, Field(alias="featureFlags")]
+    mail_available: Annotated[bool, Field(alias="mailAvailable")]

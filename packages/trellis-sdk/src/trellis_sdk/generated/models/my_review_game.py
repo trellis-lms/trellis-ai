@@ -20,7 +20,7 @@ class ReviewGameBestView(BaseModel):
     best_score: Annotated[int, Field(alias="bestScore")]
 
 
-class Kind16(StrEnum):
+class Kind18(StrEnum):
     SINGLE = "SINGLE"
     MULTIPLE = "MULTIPLE"
     TRUE_FALSE = "TRUE_FALSE"
@@ -42,7 +42,7 @@ class ReviewGameQuestionView(BaseModel):
     )
     correct: bool
     id: str
-    kind: Kind16
+    kind: Kind18
     number: int
     question: MistakeQuestionView
 

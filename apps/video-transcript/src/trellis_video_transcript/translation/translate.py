@@ -5,7 +5,11 @@ from dataclasses import replace
 
 from trellis_core.logs import get_logger
 from trellis_video_transcript.constants import MAX_SEGMENT_TEXT_CHARS, MAX_TOTAL_TEXT_CHARS
-from trellis_video_transcript.translation.constants import CONTEXT_LINES, MAX_SPLIT_DEPTH
+from trellis_video_transcript.translation.constants import (
+    CONTEXT_LINES,
+    EXTRA_CALLS_PER_JOB,
+    MAX_SPLIT_DEPTH,
+)
 from trellis_video_transcript.translation.errors import TranslationRefusedError
 from trellis_video_transcript.translation.model import (
     TimedLine,
@@ -14,6 +18,7 @@ from trellis_video_transcript.translation.model import (
     TranslationFailureCode,
     WordMeaning,
 )
+from trellis_video_transcript.translation.progress import Batches
 from trellis_video_transcript.translation.provider import Translator
 
 _log = get_logger(__name__)
@@ -26,14 +31,22 @@ def translate_lines(
     source_language: str,
     target_language: str,
     batch_size: int,
+    done: Batches | None = None,
 ) -> TranslatedTranscript:
+    """``done`` holds the batches an earlier attempt translated; new ones are added to it."""
     texts = [line.text for line in lines]
     translated: list[str] = []
     words: dict[str, WordMeaning] = {}
-    for start in range(0, len(texts), batch_size):
+    done = {} if done is None else done
+    starts = range(0, len(texts), batch_size)
+    bounded = _Budget(translator, 2 * len(starts) + EXTRA_CALLS_PER_JOB)
+    for start in starts:
         batch = texts[start : start + batch_size]
         context = texts[max(0, start - CONTEXT_LINES) : start]
-        answer = _translate_batch(translator, batch, context, source_language, target_language, 0)
+        answer = done.get(start)
+        if answer is None or len(answer.texts) != len(batch):
+            answer = _translate_batch(bounded, batch, context, source_language, target_language, 0)
+            done[start] = answer
         translated.extend(answer.texts)
         for word in answer.words:
             # The first occurrence wins: it is where the learner meets the word.
@@ -47,6 +60,37 @@ def translate_lines(
             TranslationFailureCode.OUTPUT_INVALID, "translation exceeds the backend's size limit"
         )
     return TranslatedTranscript(out, tuple(words.values()))
+
+
+class _Budget:
+    """Stops a job that asks a provider far more often than its transcript needs."""
+
+    def __init__(self, translator: Translator, calls: int) -> None:
+        self._translator = translator
+        self._calls = calls
+
+    def translate(
+        self,
+        lines: Sequence[str],
+        *,
+        context: Sequence[str],
+        source_language: str,
+        target_language: str,
+    ) -> TranslatedBatch:
+        if not self._calls:
+            raise TranslationRefusedError(
+                TranslationFailureCode.OUTPUT_INVALID, "too many answers did not match their lines"
+            )
+        self._calls -= 1
+        return self._translator.translate(
+            lines,
+            context=context,
+            source_language=source_language,
+            target_language=target_language,
+        )
+
+    def close(self) -> None:
+        self._translator.close()
 
 
 def _translate_batch(

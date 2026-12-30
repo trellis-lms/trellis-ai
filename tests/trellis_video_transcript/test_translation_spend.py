@@ -1,0 +1,170 @@
+"""What a translation may spend: failover, bounded calls, batches not paid twice, keys from the backend."""
+
+from collections.abc import Sequence
+from typing import cast
+
+import pytest
+from pydantic_ai.exceptions import ModelHTTPError
+
+from trellis_sdk.generated.models.translation_provider import (
+    ReportTranslationKeyRefusedRequest,
+    WorkerTranslationProviderView,
+)
+from trellis_sdk.generated.resources.translation_provider import TranslationProviderResource
+from trellis_video_transcript.translation.config import VideoTranslationConfig
+from trellis_video_transcript.translation.constants import LlmProvider
+from trellis_video_transcript.translation.errors import (
+    ProviderQuotaError,
+    ProviderRejectedError,
+    ProviderUnavailableError,
+    Rejection,
+    TranslationRefusedError,
+)
+from trellis_video_transcript.translation.llm import (
+    FailoverTranslator,
+    PydanticAiTranslator,
+    _classify,
+)
+from trellis_video_transcript.translation.model import (
+    TimedLine,
+    TranslatedBatch,
+    TranslationFailureCode,
+)
+from trellis_video_transcript.translation.providers import BackendTranslators
+from trellis_video_transcript.translation.translate import translate_lines
+
+_TIMED = tuple(TimedLine(index * 1000, (index + 1) * 1000, f"line {index}") for index in range(4))
+
+
+class _Scripted:
+    model_name = "scripted"
+
+    def __init__(self, provider: LlmProvider, *failures: Exception) -> None:
+        self.provider = provider
+        self.calls = 0
+        self._failures = list(failures)
+
+    def close(self) -> None:
+        return
+
+    def translate(
+        self,
+        lines: Sequence[str],
+        *,
+        context: Sequence[str],
+        source_language: str,
+        target_language: str,
+    ) -> TranslatedBatch:
+        self.calls += 1
+        if self._failures:
+            raise self._failures.pop(0)
+        return TranslatedBatch(tuple(f"t {line}" for line in lines), ())
+
+
+def _failover(*translators: _Scripted) -> FailoverTranslator:
+    return FailoverTranslator(cast("list[PydanticAiTranslator]", list(translators)))
+
+
+def _run(translator: FailoverTranslator | _Scripted, **kwargs: object) -> None:
+    translate_lines(
+        translator,
+        _TIMED,
+        source_language="en",
+        target_language="vi",
+        batch_size=2,
+        **kwargs,  # type: ignore[arg-type]
+    )
+
+
+@pytest.mark.parametrize(
+    ("status", "body", "expected"),
+    [
+        (401, "", Rejection.KEY_REFUSED),
+        (402, "", Rejection.NO_CREDIT),
+        (404, "", Rejection.UNKNOWN_MODEL),
+    ],
+)
+def test_what_asking_again_cannot_change_is_not_retried(
+    status: int, body: str, expected: Rejection
+) -> None:
+    error = _classify(ModelHTTPError(status, "model", body))
+
+    assert isinstance(error, ProviderRejectedError)
+    assert error.rejection is expected
+
+
+def test_a_refusing_provider_is_asked_once_in_a_job() -> None:
+    refused = _Scripted(LlmProvider.GEMINI, ProviderRejectedError(Rejection.NO_CREDIT, "402"))
+    working = _Scripted(LlmProvider.OPENAI)
+
+    _run(_failover(refused, working))
+
+    assert (refused.calls, working.calls) == (1, 2)
+
+
+def test_refused_keys_everywhere_report_the_server_as_not_configured() -> None:
+    refused = _Scripted(LlmProvider.GEMINI, ProviderRejectedError(Rejection.KEY_REFUSED, "401"))
+
+    with pytest.raises(TranslationRefusedError) as raised:
+        _run(_failover(refused))
+
+    assert raised.value.code is TranslationFailureCode.NOT_CONFIGURED
+
+
+def test_a_retry_does_not_pay_again_for_translated_batches() -> None:
+    limit = ProviderQuotaError("429")
+    done: dict[int, TranslatedBatch] = {0: TranslatedBatch(("a", "b"), ())}
+    limited = _Scripted(LlmProvider.GEMINI, limit)
+
+    with pytest.raises(ProviderUnavailableError):
+        _run(_failover(limited), done=done)
+    _run(_failover(limited), done=done)
+
+    assert limited.calls == 2
+    assert sorted(done) == [0, 2]
+
+
+def test_answers_that_never_match_stop_after_a_bounded_number_of_calls() -> None:
+    translator = _Scripted(LlmProvider.GEMINI, *[ValueError("merged")] * 100)
+
+    with pytest.raises(TranslationRefusedError) as raised:
+        _run(translator)
+
+    assert raised.value.code is TranslationFailureCode.OUTPUT_INVALID
+    assert translator.calls <= 8
+
+
+class _Resource:
+    def __init__(self, *saved: WorkerTranslationProviderView) -> None:
+        self.saved = list(saved)
+        self.refused: list[ReportTranslationKeyRefusedRequest] = []
+
+    def read_translation_provider_keys(self) -> list[WorkerTranslationProviderView]:
+        return self.saved
+
+    def report_translation_key_refused(self, body: ReportTranslationKeyRefusedRequest) -> None:
+        self.refused.append(body)
+
+
+def _backend(resource: _Resource) -> BackendTranslators:
+    return BackendTranslators(
+        cast("TranslationProviderResource", resource), VideoTranslationConfig()
+    )
+
+
+def test_without_a_saved_key_there_is_nothing_to_call() -> None:
+    assert _backend(_Resource()).for_job() is None
+
+
+def test_each_job_reads_the_keys_again() -> None:
+    resource = _Resource()
+    source = _backend(resource)
+    assert source.for_job() is None
+
+    resource.saved = [
+        WorkerTranslationProviderView.model_validate(
+            {"provider": "OPENAI", "model": "gpt-6-luna", "key": "test-key-0001", "revision": "3"}
+        )
+    ]
+
+    assert source.for_job() is not None

@@ -31,6 +31,7 @@ class AdminUserDetailView(BaseModel):
     display_name: Annotated[str, Field(alias="displayName")]
     email: str | None = None
     email_verified_at: Annotated[AwareDatetime | None, Field(alias="emailVerifiedAt")] = None
+    emergency_account: Annotated[bool, Field(alias="emergencyAccount")]
     global_roles: Annotated[list[str], Field(alias="globalRoles")]
     id: str
     last_sign_in_at: Annotated[AwareDatetime | None, Field(alias="lastSignInAt")] = None
@@ -83,6 +84,15 @@ class RevokedSessionsView(BaseModel):
         populate_by_name=True,
     )
     revoked_count: Annotated[int, Field(alias="revokedCount")]
+
+
+class SetUserPasswordRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    new_password: Annotated[str, Field(alias="newPassword", max_length=128, min_length=8)]
+    reason: Annotated[str, Field(max_length=500, min_length=0)]
 
 
 class UserAdminReasonRequest(BaseModel):

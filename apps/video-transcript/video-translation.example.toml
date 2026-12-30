@@ -1,6 +1,7 @@
 # Example config for `trellis worker run video-translation --config video-translation.example.toml`.
 # Containers usually need no file: the transport, database and backend settings come from the same
-# TRELLIS_* variables as the video-transcript worker, and the LLM keys only from the environment.
+# TRELLIS_* variables as the video-transcript worker. The LLM providers, their keys and models are set
+# by an administrator in the backend's admin page and read at every job.
 # ${VAR} is expanded from the environment; an unset variable stops the worker with exit 78.
 
 [pipeline]
@@ -18,6 +19,8 @@ type = "kafka"
 bootstrap_servers = "${TRELLIS_KAFKA_BOOTSTRAP_SERVERS}"
 
 [worker]
+# control = "backend"   # the default; "local" is a dry run with the keys of the environment:
+# control = "local"
 # providers = ["gemini", "anthropic", "openai"]   # the default, in order of preference
 # batch_size = 40
 # Also report the meanings of words worth learning; false sends the translated lines only.

@@ -12,6 +12,21 @@ class AdminAuthSettingsPaths:
     UPDATE_AUTH_METHODS: Final = "/api/admin/settings/auth-methods"
 
 
+class AdminFeedbackPaths:
+    """Paths of the ``admin-feedback`` operations."""
+
+    LIST_FEEDBACK: Final = "/api/admin/feedback"
+    CHANGE_FEEDBACK_STATE: Final = "/api/admin/feedback/{id}/state"
+
+
+class AdminMailSettingsPaths:
+    """Paths of the ``admin-mail-settings`` operations."""
+
+    GET_MAIL_SETTINGS: Final = "/api/admin/mail-settings"
+    SAVE_MAIL_SETTINGS: Final = "/api/admin/mail-settings"
+    TEST_MAIL_SETTINGS: Final = "/api/admin/mail-settings/test"
+
+
 class AppConfigPaths:
     """Paths of the ``app-config`` operations."""
 
@@ -38,9 +53,14 @@ class AuthPaths:
     LOGIN: Final = "/api/auth/login"
     LOGOUT: Final = "/api/auth/logout"
     ME: Final = "/api/auth/me"
+    OAUTH_AUTHORIZATION: Final = "/api/auth/oauth/authorization"
+    OAUTH_LINK: Final = "/api/auth/oauth/link"
+    OAUTH_SIGN_IN: Final = "/api/auth/oauth/sign-in"
     REFRESH: Final = "/api/auth/refresh"
     REGISTER: Final = "/api/auth/register"
+    RESEND_VERIFICATION: Final = "/api/auth/resend-verification"
     RESET_PASSWORD: Final = "/api/auth/reset-password"
+    TEMPORARY_PASSWORD: Final = "/api/auth/temporary-password"
     VERIFY_EMAIL: Final = "/api/auth/verify-email"
 
 
@@ -110,8 +130,16 @@ class ExamAttemptPaths:
     """Paths of the ``exam-attempt`` operations."""
 
     GET_EXAM_ATTEMPT: Final = "/api/exam-attempts/{id}"
+    RECOVER_EXAM_ATTEMPT: Final = "/api/exam-attempts/{id}/device-recovery"
     LIST_EXAM_ATTEMPT_GRADES: Final = "/api/exam-attempts/{id}/grades"
     GRADE_EXAM_ATTEMPT: Final = "/api/exam-attempts/{id}/grades"
+
+
+class ExamDevicePaths:
+    """Paths of the ``exam-device`` operations."""
+
+    LIST_EXAM_DEVICE_EVENTS: Final = "/api/exam-devices/events"
+    LIST_EXAM_DEVICE_LOCKS: Final = "/api/exam-devices/locks"
 
 
 class ExamRoundPaths:
@@ -148,6 +176,12 @@ class ExamRoundParticipantPaths:
     SET_EXAM_ROUND_ALIAS: Final = "/api/exam-rounds/{id}/participants/{studentId}/alias"
     RELEASE_EXAM_ROUND_RESULTS: Final = "/api/exam-rounds/{id}/releases"
     SEND_EXAM_ROUND_REMINDER: Final = "/api/exam-rounds/{id}/reminders"
+
+
+class FeedbackPaths:
+    """Paths of the ``feedback`` operations."""
+
+    SEND_FEEDBACK: Final = "/api/feedback"
 
 
 class GradebookPaths:
@@ -313,6 +347,13 @@ class MyReviewGamePaths:
     LIST_REVIEW_GAMES: Final = "/api/me/review-games"
     GET_REVIEW_GAME: Final = "/api/me/review-games/{roundId}"
     SAVE_REVIEW_GAME_SCORE: Final = "/api/me/review-games/{roundId}/best"
+
+
+class MyTeachingPaths:
+    """Paths of the ``my-teaching`` operations."""
+
+    GET_MY_TEACHING: Final = "/api/me/teaching"
+    START_TEACHING: Final = "/api/me/teaching"
 
 
 class MyVideoAssignmentPaths:
@@ -483,11 +524,26 @@ class SecurityEventPaths:
     SEARCH_SECURITY_EVENTS: Final = "/api/platform/security-events"
 
 
+class TranslationProviderPaths:
+    """Paths of the ``translation-provider`` operations."""
+
+    GET_TRANSLATION_PROVIDERS: Final = "/api/translation-providers"
+    SAVE_TRANSLATION_PROVIDERS: Final = "/api/translation-providers"
+    LIST_TRANSLATION_PROVIDER_CHANGES: Final = "/api/translation-providers/changes"
+    REPORT_TRANSLATION_KEY_REFUSED: Final = "/api/translation-providers/rejected-keys"
+    REPORT_TRANSLATION_TOKENS: Final = "/api/translation-providers/token-usage"
+    READ_TRANSLATION_PROVIDER_KEYS: Final = "/api/translation-providers/worker"
+    SAVE_TRANSLATION_KEY: Final = "/api/translation-providers/{provider}/key"
+    REMOVE_TRANSLATION_KEY: Final = "/api/translation-providers/{provider}/key"
+    TEST_TRANSLATION_PROVIDER: Final = "/api/translation-providers/{provider}/test"
+
+
 class UserAdminPaths:
     """Paths of the ``user-admin`` operations."""
 
     LIST_1: Final = "/api/admin/users"
     GET_1: Final = "/api/admin/users/{id}"
+    SET_PASSWORD: Final = "/api/admin/users/{id}/password"
     RESTORE: Final = "/api/admin/users/{id}/restore"
     SESSIONS: Final = "/api/admin/users/{id}/sessions"
     REVOKE_SESSIONS: Final = "/api/admin/users/{id}/sessions/revoke"
