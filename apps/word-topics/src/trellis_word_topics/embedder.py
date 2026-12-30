@@ -4,9 +4,11 @@ Imported by name at run time: the library comes with the ``model`` extra only.
 """
 
 import importlib
+import threading
 from collections.abc import Sequence
 from typing import Protocol, cast
 
+from trellis_core.cpu import limit_torch_threads
 from trellis_core.errors import ConfigurationError
 
 
@@ -37,6 +39,9 @@ class SentenceTransformerEmbedder:
             raise ConfigurationError(
                 "the model runtime is not installed: add the 'model' extra of trellis-word-topics"
             ) from missing
+        limit_torch_threads()
+        # One inference at a time: each uses every CPU the worker has.
+        self._turn = threading.Lock()
         factory = cast(_ModelFactory, library.SentenceTransformer)
         # float32: the weights are stored in half precision, which is slow on CPU.
         self._model = factory(
@@ -44,4 +49,5 @@ class SentenceTransformerEmbedder:
         )
 
     def embed(self, texts: Sequence[str]) -> list[list[float]]:
-        return self._model.encode(list(texts), normalize_embeddings=True).tolist()
+        with self._turn:
+            return self._model.encode(list(texts), normalize_embeddings=True).tolist()

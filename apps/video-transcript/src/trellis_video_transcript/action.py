@@ -1,5 +1,6 @@
 """The action: fetch captions once per event and hand READY or FAILED to the outbox to report."""
 
+import time
 from dataclasses import replace
 
 from trellis_core.errors import PermanentError
@@ -65,8 +66,11 @@ class RecordTranscript[TxT]:
                 if self._outbox.resend(request.transcript_id):
                     _log.info("stored result reused", transcript_id=request.transcript_id)
                     return
+                started = time.monotonic()
                 result = self._resolve(request)
+                resolved = time.monotonic()
                 self._submit(request, result)
+                _log_fetched(request, result, resolved - started, time.monotonic() - resolved)
                 _log.info(
                     "transcript result recorded",
                     transcript_id=request.transcript_id,
@@ -112,3 +116,26 @@ class RecordTranscript[TxT]:
                 self._submit(request, TranscriptResult.failed(code, sources_changed_at=changed_at))
         except Exception:  # noqa: BLE001 - the original error is the one the DLQ must record
             _log.exception("could not report the failure to the backend", failure_code=code.value)
+
+
+def _log_fetched(
+    request: TranscriptRequest, result: TranscriptResult, resolve_s: float, report_s: float
+) -> None:
+    captions = result.captions
+    if captions is None or captions.timings is None:
+        return
+    timings = captions.timings
+    # What resolving took beyond the captions themselves: looking the video up.
+    lookup_s = resolve_s - timings.fetch - timings.punctuation - timings.joining
+    _log.info(
+        "captions fetched",
+        video_id=request.video_id,
+        source=(captions.source or "").lower(),
+        segments=len(captions.segments),
+        translated=captions.translation is not None,
+        fetch_seconds=round(timings.fetch, 3),
+        lookup_seconds=round(lookup_s, 3),
+        punctuation_seconds=round(timings.punctuation, 3),
+        joining_seconds=round(timings.joining, 3),
+        report_seconds=round(report_s, 3),
+    )

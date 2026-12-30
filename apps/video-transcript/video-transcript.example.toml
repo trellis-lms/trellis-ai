@@ -8,7 +8,7 @@
 [pipeline]
 consumer_name = "video-transcript"  # inbox key and Kafka group.id: never rename casually
 failure_mode = "CONTINUE"
-concurrency = 1
+concurrency = 4  # videos handled at once; the default for this worker
 
 [pipeline.retry]
 # YouTube blocks are measured in minutes, not seconds (docs/evidence/TL-7-transcript-spike.md):
@@ -41,10 +41,12 @@ max_segments = 5000
 # Caption lines are joined into whole sentences before they are reported.
 # join_sentences = true   # the default
 # Automatic tracks without punctuation are punctuated first (needs the "punctuation" extra; the
-# model, about 235 MB, is downloaded for the first such track into HF_HOME: keep that folder
-# writable and on a volume in a container). Also needs ORT_DISABLE_TELEMETRY=1 in the environment,
-# which the image sets.
+# model, about 235 MB, is downloaded in the background when the worker starts, into HF_HOME: keep
+# that folder writable and on a volume in a container). Tracks fetched before it is ready are not
+# punctuated. Also needs ORT_DISABLE_TELEMETRY=1 in the environment, which the image sets.
 # restore_punctuation = true   # the default
+# A track that would take longer than this to punctuate is delivered as it is.
+# punctuation_budget_s = 10.0   # the default
 
 [health]
 enabled = true

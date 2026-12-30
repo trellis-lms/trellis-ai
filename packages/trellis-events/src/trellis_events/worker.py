@@ -15,6 +15,7 @@ Register it as an entry point in the ``trellis.workers`` group of the worker's `
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
+from typing import ClassVar
 
 from pydantic import SecretStr
 
@@ -68,6 +69,10 @@ class WorkerParts:
 
 
 class WorkerDefinition(ABC):
+    #: Events of different keys handled at once when the config sets no ``concurrency``. A worker
+    #: raises it only when everything it builds is safe to call from several threads.
+    default_concurrency: ClassVar[int] = 1
+
     @abstractmethod
     def build(self, worker_config: JsonObject, ctx: WorkerContext) -> WorkerParts:
         """Validates ``worker_config`` with the worker's own ConfigModel and wires the parts."""

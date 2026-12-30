@@ -17,7 +17,11 @@ from trellis_events.worker import WorkerContext, WorkerDefinition, WorkerParts
 from trellis_sdk.client import TrellisClient
 from trellis_video_transcript.action import RecordTranscript
 from trellis_video_transcript.config import ControlMode, VideoTranscriptConfig
-from trellis_video_transcript.constants import MS_PER_SECOND, WORKER_NAME
+from trellis_video_transcript.constants import (
+    DEFAULT_CONCURRENCY,
+    MS_PER_SECOND,
+    WORKER_NAME,
+)
 from trellis_video_transcript.oembed import OEmbedVideoInfo
 from trellis_video_transcript.outbox import ReportOutbox, ReportStore
 from trellis_video_transcript.punctuation_model import load_punctuator
@@ -41,6 +45,9 @@ _DEFAULT_STATE_DIR = Path(".local", "state", "trellis")
     capabilities=frozenset({"inbox", "backend-client"}),
 )
 class VideoTranscriptWorker(WorkerDefinition):
+    # A request mostly waits on other services, and one slow video must not hold up the rest.
+    default_concurrency = DEFAULT_CONCURRENCY
+
     def build(self, worker_config: JsonObject, ctx: WorkerContext) -> WorkerParts:
         config = VideoTranscriptConfig.model_validate(worker_config)
         # Fails fast with a ConfigurationError (exit 78) when the backend credentials are missing.
@@ -86,7 +93,9 @@ class VideoTranscriptWorker(WorkerDefinition):
     @staticmethod
     def _router(config: VideoTranscriptConfig, client: TrellisClient) -> CaptionSourceRouter:
         wanted = config.join_sentences and config.restore_punctuation
-        punctuator = load_punctuator() if wanted else None
+        punctuator = load_punctuator(config.punctuation_budget_s) if wanted else None
+        if punctuator is not None:
+            punctuator.start()
         if config.control is ControlMode.LOCAL:
             _log.warning("caption sources follow the local file: no cap applies, for dry runs only")
             return CaptionSourceRouter(
@@ -132,7 +141,10 @@ class VideoTranscriptWorker(WorkerDefinition):
         # Imported lazily: psycopg is only installed with the postgres extra.
         from trellis_events.inbox.postgres import PostgresInboxGuard
 
-        inbox = PostgresInboxGuard.connect(dsn, ctx.settings.consumer_name)
+        # One connection per event in progress, and one for the readiness probe.
+        inbox = PostgresInboxGuard.connect(
+            dsn, ctx.settings.consumer_name, max_size=ctx.settings.concurrency + 1
+        )
 
         def close() -> None:
             inbox.close()

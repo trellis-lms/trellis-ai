@@ -52,7 +52,11 @@ Automatic captions without punctuation are punctuated by a model that runs insid
 video-transcript worker on CPU. Install its runtime with the `punctuation` extra (build with
 `WORKER_EXTRAS="kafka postgres punctuation"`); without it, or with `[worker]
 restore_punctuation = false`, tracks are joined as they come. The model (about 235 MB) is downloaded
-for the first such track into `HF_HOME`, which the image sets under `/app/state`. ONNX Runtime sends
+in the background when the worker starts, into `HF_HOME`, which the image sets under `/app/state`;
+tracks fetched before it is ready are not punctuated. A track that would take longer than
+`[worker] punctuation_budget_s` (10 seconds) to punctuate is delivered as it is, never half done.
+The model runtimes of the workers use as many threads as the container's CPU limit.
+The worker handles 4 videos at once (`[pipeline] concurrency`). ONNX Runtime sends
 telemetry to its vendor unless `ORT_DISABLE_TELEMETRY=1`; the image sets it, and without it the
 worker loads no model.
 

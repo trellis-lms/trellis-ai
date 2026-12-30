@@ -6,9 +6,10 @@ the outcomes the router cares about (see :func:`classify`); the table is measure
 ``docs/evidence/TL-7-transcript-spike.md``.
 """
 
+import threading
 from collections.abc import Callable, Iterable, Mapping
 from datetime import timedelta
-from typing import Final
+from typing import Final, Protocol
 
 import requests
 from pydantic import SecretStr
@@ -23,6 +24,7 @@ from youtube_transcript_api import (
     PoTokenRequired,
     RequestBlocked,
     Transcript,
+    TranscriptList,
     TranscriptsDisabled,
     TranslationLanguageNotAvailable,
     VideoUnavailable,
@@ -96,6 +98,24 @@ def build_api(proxy_url: SecretStr | None, timeout_s: float) -> YouTubeTranscrip
     return YouTubeTranscriptApi(proxy_config=proxy, http_client=session)
 
 
+class TranscriptLister(Protocol):
+    def list(self, video_id: str) -> TranscriptList: ...
+
+
+class PerThreadApi:
+    """The library's client is not safe to share between threads, so each thread builds its own."""
+
+    def __init__(self, build: Callable[[], TranscriptLister]) -> None:
+        self._build = build
+        self._local = threading.local()
+
+    def list(self, video_id: str) -> TranscriptList:
+        api: TranscriptLister | None = getattr(self._local, "api", None)
+        if api is None:
+            api = self._local.api = self._build()
+        return api.list(video_id)
+
+
 def classify(error: Exception) -> CaptionsRefusedError | SourceUnavailableError | None:
     """Maps a library or transport error; ``None`` means it is not a YouTube/transport error."""
     result: CaptionsRefusedError | SourceUnavailableError | None = None
@@ -158,7 +178,7 @@ def _own_track(candidates: list[Transcript]) -> Transcript:
 
 
 class YoutubeCaptionSource:
-    def __init__(self, api: YouTubeTranscriptApi, max_segments: int) -> None:
+    def __init__(self, api: TranscriptLister, max_segments: int) -> None:
         self._api = api
         self._max_segments = max_segments
 
