@@ -18,8 +18,8 @@ class Translator(Protocol):
         """One translation per line, in order, plus any words worth learning from those lines.
 
         ``context`` holds the source lines just before ``lines``, for meaning only; they are not
-        translated. Raises ``ProviderUnavailableError`` (retry; ``ProviderQuotaError`` when another provider may answer), ``TranslationRefusedError``
-        (report and stop) or ``ValueError`` when the answer does not match the lines.
+        translated. Raises ``ProviderUnavailableError`` (try again; ``ProviderQuotaError`` for a limit),
+        ``TranslationRefusedError`` (report and stop) or ``ValueError`` when the answer does not match the lines.
         """
         ...
 

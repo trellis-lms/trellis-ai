@@ -16,7 +16,6 @@ from trellis_video_transcript.translation.constants import LlmProvider
 from trellis_video_transcript.translation.errors import (
     ProviderQuotaError,
     ProviderRejectedError,
-    ProviderUnavailableError,
     Rejection,
     TranslationRefusedError,
 )
@@ -54,6 +53,7 @@ class _Scripted:
         context: Sequence[str],
         source_language: str,
         target_language: str,
+        timeout_s: float | None = None,
     ) -> TranslatedBatch:
         self.calls += 1
         if self._failures:
@@ -62,7 +62,9 @@ class _Scripted:
 
 
 def _failover(*translators: _Scripted) -> FailoverTranslator:
-    return FailoverTranslator(cast("list[PydanticAiTranslator]", list(translators)))
+    return FailoverTranslator(
+        cast("list[PydanticAiTranslator]", list(translators)), sleep=lambda _: None
+    )
 
 
 def _run(translator: FailoverTranslator | _Scripted, **kwargs: object) -> None:
@@ -114,13 +116,13 @@ def test_refused_keys_everywhere_report_the_server_as_not_configured() -> None:
 def test_a_retry_does_not_pay_again_for_translated_batches() -> None:
     limit = ProviderQuotaError("429")
     done: dict[int, TranslatedBatch] = {0: TranslatedBatch(("a", "b"), ())}
-    limited = _Scripted(LlmProvider.GEMINI, limit)
+    limited = _Scripted(LlmProvider.GEMINI, *[limit] * 6)
 
-    with pytest.raises(ProviderUnavailableError):
+    with pytest.raises(TranslationRefusedError):
         _run(_failover(limited), done=done)
     _run(_failover(limited), done=done)
 
-    assert limited.calls == 2
+    assert limited.calls == 7
     assert sorted(done) == [0, 2]
 
 

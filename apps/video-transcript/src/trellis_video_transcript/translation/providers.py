@@ -1,5 +1,6 @@
 """Where a job's translators come from: the backend's admin page, or the environment for a dry run."""
 
+import threading
 from collections.abc import Sequence
 from typing import Protocol
 
@@ -16,14 +17,16 @@ from trellis_sdk.generated.models.translation_provider import (
 from trellis_sdk.generated.resources.translation_provider import TranslationProviderResource
 from trellis_video_transcript.translation.config import VideoTranslationConfig
 from trellis_video_transcript.translation.constants import LlmProvider
+from trellis_video_transcript.translation.deadline import Deadline
 from trellis_video_transcript.translation.errors import ProviderUnavailableError
 from trellis_video_transcript.translation.llm import (
     FailoverTranslator,
     LlmModel,
     PydanticAiTranslator,
     build_model,
-    select_translator,
+    select_models,
 )
+from trellis_video_transcript.translation.pool import ProviderPool
 from trellis_video_transcript.translation.provider import Translator
 
 _log = get_logger(__name__)
@@ -31,6 +34,12 @@ _LOG_MASK_NAME = "translation provider key"
 
 
 class JobTranslator(Translator, Protocol):
+    throttled: bool
+
+    def within(self, deadline: Deadline) -> None:
+        """Bounds the job that follows."""
+        ...
+
     def finish(self) -> None:
         """Called once when the job is over, however it went."""
         ...
@@ -42,20 +51,49 @@ class TranslatorSource(Protocol):
         ...
 
 
+def _translator(
+    provider: LlmProvider, model: LlmModel, config: VideoTranslationConfig
+) -> PydanticAiTranslator:
+    """One job's own: it counts the job's tokens."""
+    return PydanticAiTranslator(
+        provider,
+        model,
+        max_output_tokens=config.max_output_tokens,
+        timeout_s=config.request_timeout_s,
+        word_meanings=config.word_meanings,
+    )
+
+
 class EnvironmentTranslators:
     """``control = "local"``: the providers of the config file with the environment's keys."""
 
-    def __init__(self, translator: FailoverTranslator | None) -> None:
-        self._translator = translator
+    def __init__(
+        self,
+        models: Sequence[tuple[LlmProvider, LlmModel]],
+        config: VideoTranslationConfig,
+        pool: ProviderPool,
+    ) -> None:
+        self._models = models
+        self._config = config
+        self._pool = pool
 
     @classmethod
     def select(
-        cls, config: VideoTranslationConfig, keys: dict[LlmProvider, SecretStr | None]
+        cls,
+        config: VideoTranslationConfig,
+        keys: dict[LlmProvider, SecretStr | None],
+        pool: ProviderPool,
     ) -> "EnvironmentTranslators":
-        return cls(select_translator(config, keys))
+        return cls(select_models(config, keys), config, pool)
 
     def for_job(self) -> JobTranslator | None:
-        return self._translator
+        if not self._models:
+            return None
+        return FailoverTranslator(
+            [_translator(provider, model, self._config) for provider, model in self._models],
+            call_timeout_s=self._config.request_timeout_s,
+            pool=self._pool,
+        )
 
 
 class BackendTranslators:
@@ -65,11 +103,16 @@ class BackendTranslators:
     """
 
     def __init__(
-        self, resource: TranslationProviderResource, config: VideoTranslationConfig
+        self,
+        resource: TranslationProviderResource,
+        config: VideoTranslationConfig,
+        pool: ProviderPool | None = None,
     ) -> None:
         self._resource = resource
         self._config = config
+        self._pool = pool or ProviderPool(config.max_calls_per_provider)
         # The provider clients, kept while the admin changes neither the key nor the model.
+        self._models_lock = threading.Lock()
         self._models: dict[tuple[LlmProvider, str, str], LlmModel] = {}
 
     def for_job(self) -> JobTranslator | None:
@@ -77,28 +120,27 @@ class BackendTranslators:
             saved = self._resource.read_translation_provider_keys()
         except TrellisError as exc:
             raise ProviderUnavailableError("the translation providers could not be read") from exc
-        models: dict[tuple[LlmProvider, str, str], LlmModel] = {}
         translators: list[PydanticAiTranslator] = []
         revisions: dict[LlmProvider, str] = {}
-        for entry in saved:
-            SecretRegistry.default().register(_LOG_MASK_NAME, entry.key)
-            provider = LlmProvider(entry.provider.value.lower())
-            identity = (provider, entry.model, entry.revision)
-            models[identity] = self._models.get(identity) or self._build(provider, entry)
-            revisions[provider] = entry.revision
-            translators.append(
-                PydanticAiTranslator(
-                    provider,
-                    models[identity],
-                    max_output_tokens=self._config.max_output_tokens,
-                    timeout_s=self._config.request_timeout_s,
-                    word_meanings=self._config.word_meanings,
-                )
-            )
-        self._models = models
+        with self._models_lock:
+            models: dict[tuple[LlmProvider, str, str], LlmModel] = {}
+            for entry in saved:
+                SecretRegistry.default().register(_LOG_MASK_NAME, entry.key)
+                provider = LlmProvider(entry.provider.value.lower())
+                identity = (provider, entry.model, entry.revision)
+                models[identity] = self._models.get(identity) or self._build(provider, entry)
+                revisions[provider] = entry.revision
+                translators.append(_translator(provider, models[identity], self._config))
+            self._models = models
         if not translators:
             return None
-        return _ReportedTranslators(self._resource, translators, revisions)
+        return _ReportedTranslators(
+            self._resource,
+            translators,
+            revisions,
+            self._pool,
+            self._config.request_timeout_s,
+        )
 
     def _build(self, provider: LlmProvider, entry: WorkerTranslationProviderView) -> LlmModel:
         return build_model(
@@ -114,8 +156,10 @@ class _ReportedTranslators(FailoverTranslator):
         resource: TranslationProviderResource,
         translators: Sequence[PydanticAiTranslator],
         revisions: dict[LlmProvider, str],
+        pool: ProviderPool,
+        call_timeout_s: float,
     ) -> None:
-        super().__init__(translators)
+        super().__init__(translators, call_timeout_s=call_timeout_s, pool=pool)
         self._resource = resource
         self._revisions = revisions
         self._all = tuple(translators)

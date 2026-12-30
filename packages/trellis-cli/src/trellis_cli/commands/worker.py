@@ -60,6 +60,8 @@ def _environment_config(name: str, one_shot: bool) -> JsonObject:
                 "TRELLIS_EVENTS_TRANSPORT=kafka needs TRELLIS_KAFKA_BOOTSTRAP_SERVERS"
             )
         transport["bootstrap_servers"] = settings.kafka_bootstrap_servers
+        if settings.kafka_max_poll_interval_ms is not None:
+            transport["max_poll_interval_ms"] = settings.kafka_max_poll_interval_ms
     return {
         "pipeline": {"consumer_name": name},
         "transport": transport,

@@ -1,6 +1,10 @@
 """Translates a whole transcript in batches, keeping the timeline one line for one segment."""
 
-from collections.abc import Sequence
+import threading
+from collections import deque
+from collections.abc import Callable, MutableMapping, Sequence
+from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
+from contextvars import copy_context
 from dataclasses import replace
 
 from trellis_core.logs import get_logger
@@ -18,7 +22,6 @@ from trellis_video_transcript.translation.model import (
     TranslationFailureCode,
     WordMeaning,
 )
-from trellis_video_transcript.translation.progress import Batches
 from trellis_video_transcript.translation.provider import Translator
 
 _log = get_logger(__name__)
@@ -31,22 +34,54 @@ def translate_lines(
     source_language: str,
     target_language: str,
     batch_size: int,
-    done: Batches | None = None,
+    done: MutableMapping[int, TranslatedBatch] | None = None,
+    concurrency: int = 1,
+    throttled: Callable[[], bool] = lambda: False,
 ) -> TranslatedTranscript:
-    """``done`` holds the batches an earlier attempt translated; new ones are added to it."""
+    """``done`` holds the batches an earlier try translated; new ones are added to it as they come.
+    Up to ``concurrency`` batches are translated at once, one while ``throttled``."""
     texts = [line.text for line in lines]
-    translated: list[str] = []
-    words: dict[str, WordMeaning] = {}
     done = {} if done is None else done
     starts = range(0, len(texts), batch_size)
     bounded = _Budget(translator, 2 * len(starts) + EXTRA_CALLS_PER_JOB)
-    for start in starts:
-        batch = texts[start : start + batch_size]
+
+    def batch_at(start: int) -> list[str]:
+        return texts[start : start + batch_size]
+
+    def translate_at(start: int) -> TranslatedBatch:
         context = texts[max(0, start - CONTEXT_LINES) : start]
-        answer = done.get(start)
-        if answer is None or len(answer.texts) != len(batch):
-            answer = _translate_batch(bounded, batch, context, source_language, target_language, 0)
-            done[start] = answer
+        return _translate_batch(
+            bounded, batch_at(start), context, source_language, target_language, 0
+        )
+
+    pending = deque(
+        start
+        for start in starts
+        if (kept := done.get(start)) is None or len(kept.texts) != len(batch_at(start))
+    )
+    running: dict[Future[TranslatedBatch], int] = {}
+    failure: BaseException | None = None
+    with ThreadPoolExecutor(max_workers=concurrency, thread_name_prefix="translate") as pool:
+        while running or (pending and failure is None):
+            width = 1 if throttled() else concurrency
+            while pending and failure is None and len(running) < width:
+                start = pending.popleft()
+                running[pool.submit(copy_context().run, translate_at, start)] = start
+            finished, _ = wait(running, return_when=FIRST_COMPLETED)
+            for future in finished:
+                start = running.pop(future)
+                # What the other batches in flight bring is kept even when one fails.
+                if (error := future.exception()) is None:
+                    done[start] = future.result()
+                else:
+                    failure = failure or error
+    if failure is not None:
+        raise failure
+
+    translated: list[str] = []
+    words: dict[str, WordMeaning] = {}
+    for start in starts:
+        answer = done[start]
         translated.extend(answer.texts)
         for word in answer.words:
             # The first occurrence wins: it is where the learner meets the word.
@@ -68,6 +103,7 @@ class _Budget:
     def __init__(self, translator: Translator, calls: int) -> None:
         self._translator = translator
         self._calls = calls
+        self._lock = threading.Lock()
 
     def translate(
         self,
@@ -77,11 +113,13 @@ class _Budget:
         source_language: str,
         target_language: str,
     ) -> TranslatedBatch:
-        if not self._calls:
-            raise TranslationRefusedError(
-                TranslationFailureCode.OUTPUT_INVALID, "too many answers did not match their lines"
-            )
-        self._calls -= 1
+        with self._lock:
+            if not self._calls:
+                raise TranslationRefusedError(
+                    TranslationFailureCode.OUTPUT_INVALID,
+                    "too many answers did not match their lines",
+                )
+            self._calls -= 1
         return self._translator.translate(
             lines,
             context=context,

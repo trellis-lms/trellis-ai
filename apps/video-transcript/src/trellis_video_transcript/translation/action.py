@@ -1,5 +1,8 @@
 """The action: translate a transcript once per event and report READY or FAILED."""
 
+import hashlib
+import json
+
 from trellis_core.errors import PermanentError
 from trellis_core.logs import get_logger
 from trellis_events.generated.video_transcript_translation_requested_v1 import (
@@ -9,6 +12,7 @@ from trellis_events.inbox.base import InboxGuard
 from trellis_events.pipeline.model import InboundEvent
 from trellis_events.pipeline.settings import PipelineReport
 from trellis_sdk.errors import BadRequestError, UnprocessableError
+from trellis_video_transcript.translation.deadline import Deadline
 from trellis_video_transcript.translation.errors import TranslationRefusedError
 from trellis_video_transcript.translation.model import (
     TranslationFailureCode,
@@ -35,16 +39,23 @@ class TranslateTranscript[TxT]:
         *,
         batch_size: int,
         max_attempts: int,
+        stall_timeout_s: float,
+        job_timeout_s: float,
+        concurrent_batches: int = 1,
+        progress: Progress | None = None,
         word_meanings: bool = False,
     ) -> None:
         self._inbox = inbox
         self._transcripts = transcripts
         self._translators = translators
-        self._progress = Progress()
+        self._progress = progress or Progress()
         self._sink = sink
         self._report = report
         self._batch_size = batch_size
         self._max_attempts = max_attempts
+        self._stall_timeout_s = stall_timeout_s
+        self._job_timeout_s = job_timeout_s
+        self._concurrent_batches = concurrent_batches
         self._word_meanings = word_meanings
 
     def act(self, event: InboundEvent) -> None:
@@ -92,6 +103,8 @@ class TranslateTranscript[TxT]:
         lines = self._transcripts.lines(job.transcript_id)
         if lines is None:
             return None
+        translator.within(Deadline(stall_s=self._stall_timeout_s, total_s=self._job_timeout_s))
+        cut = json.dumps([self._batch_size, [line.text for line in lines]])
         try:
             translated = translate_lines(
                 translator,
@@ -99,7 +112,9 @@ class TranslateTranscript[TxT]:
                 source_language=job.source_language,
                 target_language=job.target_language,
                 batch_size=self._batch_size,
-                done=self._progress.of(job),
+                done=self._progress.of(job, hashlib.sha256(cut.encode()).hexdigest()),
+                concurrency=self._concurrent_batches,
+                throttled=lambda: translator.throttled,
             )
         except TranslationRefusedError as refused:
             _log.error("translation refused", failure_code=refused.code.value, reason=str(refused))
