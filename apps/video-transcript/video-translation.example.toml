@@ -7,7 +7,7 @@
 [pipeline]
 consumer_name = "video-translation"  # inbox key and Kafka group.id: never rename casually
 failure_mode = "CONTINUE"
-concurrency = 1
+concurrency = 3  # jobs at once; the default
 
 [pipeline.retry]
 base_delay_ms = 2000
@@ -17,12 +17,21 @@ max_attempts = 4
 [transport]
 type = "kafka"
 bootstrap_servers = "${TRELLIS_KAFKA_BOOTSTRAP_SERVERS}"
+max_poll_interval_ms = 600000  # longer than the worker's job_timeout_s
 
 [worker]
 # control = "backend"   # the default; "local" is a dry run with the keys of the environment:
 # control = "local"
 # providers = ["gemini", "anthropic", "openai"]   # the default, in order of preference
 # batch_size = 40
+# Batches sent at once; one at a time once a provider answers with a limit.
+# concurrent_batches = 3
+# max_calls_per_provider = 6   # over all jobs
+# A failed batch is tried again; the job ends FAILED after stall_timeout_s without a translated batch
+# or job_timeout_s altogether. Translated batches are kept in TRELLIS_STATE_DIR for the next try.
+# request_timeout_s = 45
+# stall_timeout_s = 90
+# job_timeout_s = 480
 # Also report the meanings of words worth learning; false sends the translated lines only.
 # word_meanings = true   # the default
 

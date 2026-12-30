@@ -15,7 +15,12 @@ class TranslationRefusedError(Exception):
 
 
 class ProviderUnavailableError(TransientError):
-    """The provider is overloaded, rate limited or unreachable: the pipeline retries with backoff."""
+    """The provider is overloaded, rate limited or unreachable: the batch is tried again."""
+
+    def __init__(self, reason: str, *, retry_after_s: float | None = None) -> None:
+        super().__init__(reason)
+        self.retry_after_s = retry_after_s
+        """What the provider asked to be left alone for, when it said."""
 
 
 class ProviderQuotaError(ProviderUnavailableError):

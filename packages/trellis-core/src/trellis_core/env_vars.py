@@ -118,6 +118,8 @@ class TrellisSettings(BaseSettings):
     """``kafka`` or ``inmemory``. In-memory without ``--input`` idles until SIGTERM."""
     kafka_bootstrap_servers: str | None = None
     """Required when ``events_transport=kafka``, e.g. ``kafka:29092``."""
+    kafka_max_poll_interval_ms: int | None = Field(default=None, ge=10_000)
+    """For a worker whose slowest event takes longer than the transport's default of 5 minutes."""
     database_url: SecretStr | None = None
     """libpq URL of the worker database (inbox + worker tables); unset = in-memory stores."""
     health_host: str = "127.0.0.1"

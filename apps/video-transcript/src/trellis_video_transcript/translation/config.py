@@ -9,11 +9,17 @@ from trellis_video_transcript.config import ControlMode
 from trellis_video_transcript.translation.constants import (
     DEFAULT_ANTHROPIC_MODEL,
     DEFAULT_BATCH_SIZE,
+    DEFAULT_CALL_TIMEOUT_S,
+    DEFAULT_CALLS_PER_PROVIDER,
+    DEFAULT_CONCURRENT_BATCHES,
     DEFAULT_GEMINI_MODEL,
+    DEFAULT_JOB_TIMEOUT_S,
     DEFAULT_MAX_OUTPUT_TOKENS,
     DEFAULT_OPENAI_MODEL,
     DEFAULT_PROVIDER_ORDER,
+    DEFAULT_STALL_TIMEOUT_S,
     MAX_BATCH_SIZE,
+    MAX_CONCURRENT_BATCHES,
     LlmProvider,
 )
 
@@ -38,8 +44,21 @@ class VideoTranslationConfig(ConfigModel):
     word_meanings: bool = True
     """Also ask for the meanings of words worth learning and report them with the translation."""
     max_output_tokens: Annotated[int, Field(ge=256, le=64_000)] = DEFAULT_MAX_OUTPUT_TOKENS
-    request_timeout_s: Annotated[float, Field(gt=0, le=600)] = 120.0
-    """Per-call timeout of the provider; a timeout is retried by the pipeline."""
+    concurrent_batches: Annotated[int, Field(ge=1, le=MAX_CONCURRENT_BATCHES)] = (
+        DEFAULT_CONCURRENT_BATCHES
+    )
+    """Batches of one job sent at once; one at a time once a provider answers with a limit. Jobs
+    handled at once are the pipeline's ``concurrency`` (3 unless set)."""
+    max_calls_per_provider: Annotated[int, Field(ge=1, le=64)] = DEFAULT_CALLS_PER_PROVIDER
+    """Calls to one provider at once, over all jobs."""
+    request_timeout_s: Annotated[float, Field(gt=0, le=600)] = DEFAULT_CALL_TIMEOUT_S
+    """Longest one call to a provider may take; a batch that fails or times out is tried again."""
+    stall_timeout_s: Annotated[float, Field(gt=0, le=600)] = DEFAULT_STALL_TIMEOUT_S
+    """A job ends FAILED after this long without a translated batch. The providers share it, so a
+    hanging one leaves time for the next."""
+    job_timeout_s: Annotated[float, Field(gt=0, le=3600)] = DEFAULT_JOB_TIMEOUT_S
+    """A job ends FAILED after this long altogether. The Kafka max poll interval must be longer, and
+    the backend's pending timeout too."""
 
     def model_for(self, provider: LlmProvider) -> str:
         match provider:

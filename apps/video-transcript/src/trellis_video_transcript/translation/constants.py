@@ -61,5 +61,26 @@ MAX_SPLIT_DEPTH: Final = 2
 # A job may ask for twice as many batches as it has, plus this many: what bounds the cost of a model
 # that keeps answering wrongly.
 EXTRA_CALLS_PER_JOB: Final = 4
-# Unfinished jobs whose translated batches are kept for their retry.
-KEPT_JOBS: Final = 16
+# How long the batches of an unfinished job are kept for its next try.
+KEPT_BATCHES_S: Final = 7 * 24 * 3600
+PROGRESS_FILE_NAME: Final = "translation-progress.sqlite3"
+
+# Jobs translated at once, so one long or failing job holds nobody else up.
+DEFAULT_CONCURRENCY: Final = 3
+# Calls to one provider at once, over all jobs.
+DEFAULT_CALLS_PER_PROVIDER: Final = 6
+# How long a provider that used up its tries on a batch is asked after the others.
+COOL_DOWN_S: Final = 60.0
+# Batches sent to a provider at once.
+DEFAULT_CONCURRENT_BATCHES: Final = 3
+MAX_CONCURRENT_BATCHES: Final = 8
+# Waits between the tries of one batch at one provider, each moved by up to RETRY_JITTER either way.
+RETRY_DELAYS_S: Final = (1.0, 2.0, 4.0, 8.0, 15.0)
+RETRY_JITTER: Final = 0.2
+# The longest one call may take; a batch usually takes a few seconds.
+DEFAULT_CALL_TIMEOUT_S: Final = 45.0
+# The shortest time a call is given; Gemini refuses a shorter deadline.
+MIN_CALL_TIMEOUT_S: Final = 10.0
+# A job ends after this long without a translated batch, or after this long altogether.
+DEFAULT_STALL_TIMEOUT_S: Final = 90.0
+DEFAULT_JOB_TIMEOUT_S: Final = 480.0
