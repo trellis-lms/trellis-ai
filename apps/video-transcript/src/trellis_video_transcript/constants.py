@@ -3,6 +3,8 @@
 from typing import Final
 
 WORKER_NAME: Final = "video-transcript"
+# Events handled at once unless the config file says otherwise.
+DEFAULT_CONCURRENCY: Final = 4
 
 OEMBED_URL: Final = "https://www.youtube.com/oembed"
 WATCH_URL_TEMPLATE: Final = "https://www.youtube.com/watch?v={video_id}"
@@ -90,6 +92,11 @@ PUNCTUATION_CONFIG_FILE: Final = "config.yaml"
 RUNTIME_TELEMETRY_OFF_VARIABLE: Final = "ORT_DISABLE_TELEMETRY"
 # Labels of the model that put no character into the text.
 PUNCTUATION_NO_MARK_LABELS: Final = frozenset({"<NULL>", "<ACRONYM>"})
+# The wait before the model is prepared again after a failure; it doubles up to the second value.
+PUNCTUATION_RETRY_FIRST_S: Final = 60.0
+PUNCTUATION_RETRY_MAX_S: Final = 3600.0
+# Long enough to fill a window, so the warm-up run is as large as a real one.
+PUNCTUATION_WARM_UP_TEXT: Final = "the model is ready to work " * 100
 # Subwords shared by two neighbouring windows of a long track.
 PUNCTUATION_WINDOW_OVERLAP: Final = 32
 # The languages the model was trained on; a track in another one is left as it is.

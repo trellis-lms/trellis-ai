@@ -54,7 +54,11 @@ class VideoTranscriptConfig(ConfigModel):
     stop mid-sentence."""
     restore_punctuation: bool = True
     """Punctuate automatic tracks that have no punctuation before joining them. Needs the
-    ``punctuation`` extra and ``join_sentences``; the model is loaded for the first such track."""
+    ``punctuation`` extra and ``join_sentences``; the model is prepared when the worker starts, and
+    tracks fetched before it is ready go out as they are."""
+    punctuation_budget_s: Annotated[float, Field(gt=0, le=60)] = 10.0
+    """The longest a track may take to punctuate, its wait for the model included. One that would
+    take longer, judged after each part of it, goes out as it is."""
 
     @field_validator("sources")
     @classmethod

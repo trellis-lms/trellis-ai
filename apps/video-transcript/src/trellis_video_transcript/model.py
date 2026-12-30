@@ -1,6 +1,6 @@
 """The worker's own vocabulary. Wire shapes of the result body are produced in :meth:`to_body`."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
 from typing import Self
@@ -65,6 +65,15 @@ class VideoInfo:
 
 
 @dataclass(frozen=True)
+class StageSeconds:
+    """Where the time of one fetch went, for the log."""
+
+    fetch: float
+    punctuation: float
+    joining: float
+
+
+@dataclass(frozen=True)
 class Captions:
     kind: TrackKind
     source_language: str
@@ -75,6 +84,7 @@ class Captions:
     kind_is_known: bool = True
     """False when the source does not say whether a track is automatic; ``kind`` is then only what
     the backend is told."""
+    timings: StageSeconds | None = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)

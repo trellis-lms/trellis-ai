@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Protocol, TypedDict, cast
 
+from trellis_core.cpu import usable_cpus
 from trellis_core.env_vars import environ_snapshot
 from trellis_core.errors import ConfigurationError
 from trellis_core.json_types import JsonValue, as_json_value
@@ -61,8 +62,19 @@ class _Session(Protocol):
     def run(self, outputs: None, inputs: dict[str, object]) -> list[_Array]: ...
 
 
+class _SessionOptions(Protocol):
+    intra_op_num_threads: int
+    inter_op_num_threads: int
+
+
+class _SessionOptionsFactory(Protocol):
+    def __call__(self) -> _SessionOptions: ...
+
+
 class _SessionFactory(Protocol):
-    def __call__(self, path: str, *, providers: list[str]) -> _Session: ...
+    def __call__(
+        self, path: str, *, sess_options: _SessionOptions, providers: list[str]
+    ) -> _Session: ...
 
 
 class _ArrayFactory(Protocol):
@@ -73,7 +85,7 @@ class _ParseYaml(Protocol):
     def __call__(self, text: str) -> object: ...
 
 
-def load_punctuator() -> ModelPunctuator | None:
+def load_punctuator(budget_s: float) -> ModelPunctuator | None:
     """``None`` when the ``punctuation`` extra is not installed, or when the runtime would send
     telemetry: ONNX Runtime does so unless the variable is set before it starts, and the process
     environment is never written here."""
@@ -86,7 +98,7 @@ def load_punctuator() -> ModelPunctuator | None:
             variable=RUNTIME_TELEMETRY_OFF_VARIABLE,
         )
         return None
-    return ModelPunctuator(OnnxTokenModel)
+    return ModelPunctuator(OnnxTokenModel, budget_s)
 
 
 class OnnxTokenModel:
@@ -113,7 +125,14 @@ class OnnxTokenModel:
         factory = cast(_TokenizerFactory, tokenizers.SentencePieceProcessor)
         self._tokenizer = factory(model_file=fetch(PUNCTUATION_TOKENIZER_FILE))
         session = cast(_SessionFactory, runtime.InferenceSession)
-        self._session = session(fetch(PUNCTUATION_GRAPH_FILE), providers=["CPUExecutionProvider"])
+        options = cast(_SessionOptionsFactory, runtime.SessionOptions)()
+        options.intra_op_num_threads = usable_cpus()
+        options.inter_op_num_threads = 1
+        self._session = session(
+            fetch(PUNCTUATION_GRAPH_FILE),
+            sess_options=options,
+            providers=["CPUExecutionProvider"],
+        )
         self._array = cast(_ArrayFactory, numpy.array)
 
     def encode(self, text: str) -> list[Piece]:

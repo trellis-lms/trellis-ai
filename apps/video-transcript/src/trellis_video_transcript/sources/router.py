@@ -29,7 +29,13 @@ from trellis_video_transcript.errors import (
     SourceUnavailableError,
     UpstreamUnavailableError,
 )
-from trellis_video_transcript.model import Captions, FailureCode, TrackKind, TranscriptRequest
+from trellis_video_transcript.model import (
+    Captions,
+    FailureCode,
+    StageSeconds,
+    TrackKind,
+    TranscriptRequest,
+)
 from trellis_video_transcript.punctuation import Punctuator
 from trellis_video_transcript.sources.base import CaptionSource, Provider, SourceName
 from trellis_video_transcript.sources.ledger import Call, CallLedger, NoLedger
@@ -142,6 +148,8 @@ class CaptionSourceRouter:
         self._lock = threading.Lock()
 
     def close(self) -> None:
+        if self._punctuator is not None:
+            self._punctuator.close()
         self._catalog.close()
 
     def fetch(self, request: TranscriptRequest) -> Captions:
@@ -153,6 +161,7 @@ class CaptionSourceRouter:
             raise
 
     def _walk(self, snapshot: CatalogSnapshot, request: TranscriptRequest) -> Captions:
+        walk_started = time.monotonic()
         refusals: list[CaptionsRefusedError] = []
         unavailable: list[FailureCode] = []
         capped = False
@@ -214,17 +223,27 @@ class CaptionSourceRouter:
                 )
             else:
                 self._settle(routed, reservation, CallOutcome.SUCCEEDED, started)
+                fetched = time.monotonic()
+                punctuation_s = 0.0
                 if self._whole_sentences:
-                    captions = _joined(captions, request, self._punctuator)
-                _log.info(
-                    "captions fetched",
-                    video_id=request.video_id,
-                    source=routed.name.value,
-                    segments=len(captions.segments),
-                    translated=captions.translation is not None,
+                    captions, punctuation_s = self._punctuated(captions)
+                    captions = _joined(captions, request)
+                timings = StageSeconds(
+                    fetch=fetched - walk_started,
+                    punctuation=punctuation_s,
+                    joining=time.monotonic() - fetched - punctuation_s,
                 )
-                return replace(captions, source=routed.name.value.upper())
+                return replace(captions, source=routed.name.value.upper(), timings=timings)
         raise _nothing_delivered(refusals, unavailable, capped, missed)
+
+    def _punctuated(self, captions: Captions) -> tuple[Captions, float]:
+        """``captions`` punctuated where they may be automatic, and the seconds it took."""
+        may_be_automatic = captions.kind is TrackKind.GENERATED or not captions.kind_is_known
+        if self._punctuator is None or not may_be_automatic:
+            return captions, 0.0
+        started = time.monotonic()
+        lines = self._punctuator.restore(captions.segments, captions.source_language)
+        return replace(captions, segments=lines), time.monotonic() - started
 
     def _settle(
         self,
@@ -285,15 +304,10 @@ class CaptionSourceRouter:
             )
 
 
-def _joined(
-    captions: Captions, request: TranscriptRequest, punctuator: Punctuator | None = None
-) -> Captions:
+def _joined(captions: Captions, request: TranscriptRequest) -> Captions:
     """The captions with whole sentences. A translation follows the source's grouping only when its
     lines are the source's lines; otherwise it is dropped, and the backend can translate again."""
     lines = captions.segments
-    may_be_automatic = captions.kind is TrackKind.GENERATED or not captions.kind_is_known
-    if punctuator is not None and may_be_automatic:
-        lines = punctuator.restore(lines, captions.source_language)
     translation = captions.translation
     if translation is not None and [line.start_ms for line in translation] != [
         line.start_ms for line in lines

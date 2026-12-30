@@ -14,7 +14,11 @@ from trellis_video_transcript.sources.base import CaptionSource, Provider, Sourc
 from trellis_video_transcript.sources.dami import DamiCaptionSource
 from trellis_video_transcript.sources.router import RoutedSource, StaticCatalog
 from trellis_video_transcript.sources.supadata import SupadataCaptionSource
-from trellis_video_transcript.sources.youtube import YoutubeCaptionSource, build_api
+from trellis_video_transcript.sources.youtube import (
+    PerThreadApi,
+    YoutubeCaptionSource,
+    build_api,
+)
 
 _log = get_logger(__name__)
 
@@ -42,7 +46,8 @@ class SourceEntry:
 
 def _youtube(config: VideoTranscriptConfig, key: SecretStr | None) -> CaptionSource:
     return YoutubeCaptionSource(
-        build_api(config.proxy_url, config.request_timeout_s), config.max_segments
+        PerThreadApi(lambda: build_api(config.proxy_url, config.request_timeout_s)),
+        config.max_segments,
     )
 
 

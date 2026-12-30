@@ -119,7 +119,16 @@ def _int_counters(report: JsonObject) -> dict[str, int]:
     return {k: v for k, v in report.items() if isinstance(v, int) and not isinstance(v, bool)}
 
 
+def _pipeline_settings(name: str, settings: PipelineSettings) -> PipelineSettings:
+    """``settings``, with the worker's own concurrency where the config does not set one."""
+    if "concurrency" in settings.model_fields_set:
+        return settings
+    wanted = worker_registry().get(name).default_concurrency
+    return settings.model_copy(update={"concurrency": min(wanted, settings.max_pending)})
+
+
 def build_worker(name: str, config: WorkerFileConfig, shutdown: ShutdownSignal) -> RunnableWorker:
+    config = config.model_copy(update={"pipeline": _pipeline_settings(name, config.pipeline)})
     definition_cls = worker_registry().get(name)
     report = PipelineReport()
     payloads = default_payload_registry()
@@ -171,7 +180,7 @@ def describe_config(config: WorkerFileConfig, name: str) -> JsonObject:
     elif config.worker:
         worker = {key: MASK for key in config.worker}  # unknown schema: show keys only
     return {
-        "pipeline": config.pipeline.model_dump_redacted(),
+        "pipeline": _pipeline_settings(name, config.pipeline).model_dump_redacted(),
         "transport": transport.model_dump_redacted(),
         "worker": worker,
         "health": config.health.model_dump_redacted(),
