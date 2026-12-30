@@ -31,7 +31,12 @@ from trellis_video_transcript.constants import (
 )
 from trellis_video_transcript.errors import CaptionsRefusedError, SourceUnavailableError
 from trellis_video_transcript.model import Captions, FailureCode, TrackKind, TranscriptRequest
-from trellis_video_transcript.sources.segments import TimedText, base_language, bound_segments
+from trellis_video_transcript.sources.segments import (
+    TimedText,
+    base_language,
+    bound_segments,
+    names_a_language,
+)
 
 _log = get_logger(__name__)
 
@@ -190,8 +195,9 @@ class SupadataCaptionSource:
         raise _unavailable("job timed out", code=FailureCode.TIMEOUT)
 
     def _captions(self, request: TranscriptRequest, transcript: _Transcript) -> Captions:
-        # The service answers in another language when the wanted one has no captions.
-        if base_language(transcript.lang) != base_language(request.language):
+        # The service answers in another language when the wanted one has no captions. That is
+        # delivered as such; the call is paid for either way.
+        if not names_a_language(transcript.lang):
             raise CaptionsRefusedError(FailureCode.LANGUAGE_UNAVAILABLE, (transcript.lang,))
         snippets = [
             TimedText(line.text, line.offset / MS_PER_SECOND, line.duration / MS_PER_SECOND)
