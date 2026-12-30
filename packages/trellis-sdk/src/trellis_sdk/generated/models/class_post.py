@@ -19,7 +19,7 @@ class ClassPostRequest(BaseModel):
     title: str
 
 
-class State1(StrEnum):
+class State3(StrEnum):
     DRAFT = "DRAFT"
     PUBLISHED = "PUBLISHED"
 
@@ -36,7 +36,7 @@ class ClassPostView(BaseModel):
     id: str
     pinned: bool | None = None
     published_at: Annotated[AwareDatetime | None, Field(alias="publishedAt")] = None
-    state: State1
+    state: State3
     title: str
     updated_at: Annotated[AwareDatetime, Field(alias="updatedAt")]
     version: int | None = None

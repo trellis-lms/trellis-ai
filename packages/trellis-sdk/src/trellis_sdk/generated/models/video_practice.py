@@ -12,7 +12,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 from trellis_sdk.generated.models.common import SelfRating
 
 
-class Outcome(StrEnum):
+class Outcome1(StrEnum):
     MISSED = "MISSED"
     SHAKY = "SHAKY"
     FINE = "FINE"
@@ -33,7 +33,7 @@ class Context(StrEnum):
     LESSON = "LESSON"
 
 
-class Kind14(StrEnum):
+class Kind16(StrEnum):
     FILL_BLANK = "FILL_BLANK"
     DICTATION = "DICTATION"
     SHADOWING = "SHADOWING"
@@ -48,7 +48,7 @@ class RecordPracticeAnswerRequest(BaseModel):
     answers: list[str]
     context: Context | None = None
     correct_count: Annotated[int, Field(alias="correctCount")]
-    kind: Kind14
+    kind: Kind16
     language: str
     score: int
     segment_end_ms: Annotated[int, Field(alias="segmentEndMs")]
@@ -69,5 +69,5 @@ class PracticeAnswerView(BaseModel):
     )
     answered_at: Annotated[AwareDatetime, Field(alias="answeredAt")]
     id: str
-    outcome: Outcome
+    outcome: Outcome1
     sentence_card: Annotated[PracticeSentenceCardView | None, Field(alias="sentenceCard")] = None

@@ -11,7 +11,7 @@ from typing import Annotated
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 
-class Kind3(StrEnum):
+class Kind4(StrEnum):
     ENABLED = "ENABLED"
     DISABLED = "DISABLED"
     MOVED = "MOVED"
@@ -40,7 +40,7 @@ class CaptionChangeView(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    kind: Kind3
+    kind: Kind4
     provider: Provider | None = None
     source: Source | None = None
 
@@ -188,7 +188,7 @@ class SaveProviderKeyRequest(BaseModel):
     key: str
 
 
-class Outcome4(StrEnum):
+class Outcome5(StrEnum):
     SUCCEEDED = "SUCCEEDED"
     NO_CAPTIONS = "NO_CAPTIONS"
     BLOCKED = "BLOCKED"
@@ -204,7 +204,12 @@ class SettleCaptionCallRequest(BaseModel):
     )
     cost_micros: Annotated[int, Field(alias="costMicros")]
     duration_ms: Annotated[int, Field(alias="durationMs")]
-    outcome: Outcome4
+    outcome: Outcome5
+
+
+class Provider9(StrEnum):
+    APIFY = "APIFY"
+    SUPADATA = "SUPADATA"
 
 
 class WorkerProviderKeyView(BaseModel):
@@ -213,7 +218,7 @@ class WorkerProviderKeyView(BaseModel):
         populate_by_name=True,
     )
     key: str
-    provider: Provider
+    provider: Provider9
     revision: str
 
 

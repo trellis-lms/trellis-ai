@@ -19,6 +19,7 @@ class HeaderName(StrEnum):
 
     IDEMPOTENCY_KEY = "Idempotency-Key"
     IF_MATCH = "If-Match"
+    TRELLIS_DEVICE = "Trellis-Device"
     X_TRELLIS_GUEST_KEY = "X-Trellis-Guest-Key"
 
 
@@ -47,6 +48,7 @@ class QueryParam(StrEnum):
     EXTRA_NEW = "extraNew"
     FIRST = "first"
     FORGETFUL = "forgetful"
+    FROM_ = "from"
     GROUP = "group"
     HANDED_IN_FROM = "handedInFrom"
     HANDED_IN_TO = "handedInTo"
@@ -68,12 +70,14 @@ class QueryParam(StrEnum):
     OUTCOME = "outcome"
     PAGE = "page"
     PAPER_STATUS = "paperStatus"
+    PERSON = "person"
     PUBLISHED_FROM = "publishedFrom"
     PUBLISHED_TO = "publishedTo"
     Q = "q"
     QUERY = "query"
     QUESTION_SET_ID = "questionSetId"
     ROLE = "role"
+    ROUND = "round"
     ROUND_ID = "roundId"
     SCOPE = "scope"
     SCOPE_ID = "scopeId"
@@ -87,6 +91,7 @@ class QueryParam(StrEnum):
     SUBJECT = "subject"
     SUBJECT_ID = "subjectId"
     SUBJECT_TYPE = "subjectType"
+    TO = "to"
     TOPIC = "topic"
     TYPE = "type"
     UNREAD = "unread"

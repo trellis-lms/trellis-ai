@@ -9,7 +9,7 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from trellis_sdk.generated.models.common import AssignmentItem, Mode, ResultStatus
+from trellis_sdk.generated.models.common import AssignmentItem, CardType, Mode, ResultStatus
 
 
 class HomeDueCard(BaseModel):
@@ -17,7 +17,7 @@ class HomeDueCard(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    card_type: Annotated[str, Field(alias="cardType")]
+    card_type: Annotated[CardType, Field(alias="cardType")]
     id: str
     text: str
 
@@ -62,7 +62,7 @@ class HomeReview(BaseModel):
     next: list[HomeDueCard]
 
 
-class State3(StrEnum):
+class State6(StrEnum):
     DRAFT = "DRAFT"
     SCHEDULED = "SCHEDULED"
     OPEN = "OPEN"
@@ -87,7 +87,7 @@ class HomeRound(BaseModel):
     opens_at: Annotated[AwareDatetime | None, Field(alias="opensAt")] = None
     participants: int | None = None
     ready: int | None = None
-    state: State3
+    state: State6
     submitted: int | None = None
     to_grade: Annotated[int | None, Field(alias="toGrade")] = None
     total_points: Annotated[float, Field(alias="totalPoints")]

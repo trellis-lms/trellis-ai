@@ -5,6 +5,8 @@
 from functools import cached_property
 
 from trellis_sdk.generated.resources.admin_auth_settings import AdminAuthSettingsResource
+from trellis_sdk.generated.resources.admin_feedback import AdminFeedbackResource
+from trellis_sdk.generated.resources.admin_mail_settings import AdminMailSettingsResource
 from trellis_sdk.generated.resources.app_config import AppConfigResource
 from trellis_sdk.generated.resources.audit_event import AuditEventResource
 from trellis_sdk.generated.resources.audit_settings import AuditSettingsResource
@@ -15,9 +17,11 @@ from trellis_sdk.generated.resources.class_invite import ClassInviteResource
 from trellis_sdk.generated.resources.class_post import ClassPostResource
 from trellis_sdk.generated.resources.course import CourseResource
 from trellis_sdk.generated.resources.exam_attempt import ExamAttemptResource
+from trellis_sdk.generated.resources.exam_device import ExamDeviceResource
 from trellis_sdk.generated.resources.exam_round import ExamRoundResource
 from trellis_sdk.generated.resources.exam_round_link import ExamRoundLinkResource
 from trellis_sdk.generated.resources.exam_round_participant import ExamRoundParticipantResource
+from trellis_sdk.generated.resources.feedback import FeedbackResource
 from trellis_sdk.generated.resources.gradebook import GradebookResource
 from trellis_sdk.generated.resources.guest_exam_link import GuestExamLinkResource
 from trellis_sdk.generated.resources.home import HomeResource
@@ -38,6 +42,7 @@ from trellis_sdk.generated.resources.my_mistake import MyMistakeResource
 from trellis_sdk.generated.resources.my_question_set import MyQuestionSetResource
 from trellis_sdk.generated.resources.my_result import MyResultResource
 from trellis_sdk.generated.resources.my_review_game import MyReviewGameResource
+from trellis_sdk.generated.resources.my_teaching import MyTeachingResource
 from trellis_sdk.generated.resources.my_video_assignment import MyVideoAssignmentResource
 from trellis_sdk.generated.resources.notification import NotificationResource
 from trellis_sdk.generated.resources.ops import OpsResource
@@ -56,6 +61,7 @@ from trellis_sdk.generated.resources.review_settings import ReviewSettingsResour
 from trellis_sdk.generated.resources.review_study import ReviewStudyResource
 from trellis_sdk.generated.resources.role_grant import RoleGrantResource
 from trellis_sdk.generated.resources.security_event import SecurityEventResource
+from trellis_sdk.generated.resources.translation_provider import TranslationProviderResource
 from trellis_sdk.generated.resources.user_admin import UserAdminResource
 from trellis_sdk.generated.resources.video_assignment import VideoAssignmentResource
 from trellis_sdk.generated.resources.video_lesson import VideoLessonResource
@@ -76,6 +82,14 @@ class GeneratedResources:
     @cached_property
     def admin_auth_settings(self) -> AdminAuthSettingsResource:
         return AdminAuthSettingsResource(self.http)
+
+    @cached_property
+    def admin_feedback(self) -> AdminFeedbackResource:
+        return AdminFeedbackResource(self.http)
+
+    @cached_property
+    def admin_mail_settings(self) -> AdminMailSettingsResource:
+        return AdminMailSettingsResource(self.http)
 
     @cached_property
     def app_config(self) -> AppConfigResource:
@@ -118,6 +132,10 @@ class GeneratedResources:
         return ExamAttemptResource(self.http)
 
     @cached_property
+    def exam_device(self) -> ExamDeviceResource:
+        return ExamDeviceResource(self.http)
+
+    @cached_property
     def exam_round(self) -> ExamRoundResource:
         return ExamRoundResource(self.http)
 
@@ -128,6 +146,10 @@ class GeneratedResources:
     @cached_property
     def exam_round_participant(self) -> ExamRoundParticipantResource:
         return ExamRoundParticipantResource(self.http)
+
+    @cached_property
+    def feedback(self) -> FeedbackResource:
+        return FeedbackResource(self.http)
 
     @cached_property
     def gradebook(self) -> GradebookResource:
@@ -210,6 +232,10 @@ class GeneratedResources:
         return MyReviewGameResource(self.http)
 
     @cached_property
+    def my_teaching(self) -> MyTeachingResource:
+        return MyTeachingResource(self.http)
+
+    @cached_property
     def my_video_assignment(self) -> MyVideoAssignmentResource:
         return MyVideoAssignmentResource(self.http)
 
@@ -280,6 +306,10 @@ class GeneratedResources:
     @cached_property
     def security_event(self) -> SecurityEventResource:
         return SecurityEventResource(self.http)
+
+    @cached_property
+    def translation_provider(self) -> TranslationProviderResource:
+        return TranslationProviderResource(self.http)
 
     @cached_property
     def user_admin(self) -> UserAdminResource:

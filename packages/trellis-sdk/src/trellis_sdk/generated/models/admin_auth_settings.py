@@ -16,10 +16,12 @@ class AuthMethodSettingHistoryView(BaseModel):
     )
     changed_at: Annotated[AwareDatetime, Field(alias="changedAt")]
     changed_by: Annotated[str, Field(alias="changedBy")]
+    changed_by_name: Annotated[str | None, Field(alias="changedByName")] = None
     google: bool
     password: bool
     reason: str
     revision: int
+    self_teaching: Annotated[bool, Field(alias="selfTeaching")]
 
 
 class AuthMethodsView(BaseModel):
@@ -40,6 +42,7 @@ class UpdateAuthMethodSettingsRequest(BaseModel):
     google: bool
     password: bool
     reason: Annotated[str, Field(max_length=500, min_length=0)]
+    self_teaching: Annotated[bool | None, Field(alias="selfTeaching")] = None
 
 
 class AdminAuthMethodSettingsView(BaseModel):
@@ -51,5 +54,6 @@ class AdminAuthMethodSettingsView(BaseModel):
     google_configured: Annotated[bool, Field(alias="googleConfigured")]
     history: list[AuthMethodSettingHistoryView]
     revision: int
+    self_teaching: Annotated[bool, Field(alias="selfTeaching")]
     updated_at: Annotated[AwareDatetime, Field(alias="updatedAt")]
     updated_by: Annotated[str, Field(alias="updatedBy")]

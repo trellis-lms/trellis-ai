@@ -12,7 +12,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, RootModel
 from trellis_sdk.generated.models.common import MistakeQuestionView
 
 
-class Kind7(StrEnum):
+class Kind9(StrEnum):
     SINGLE = "SINGLE"
     MULTIPLE = "MULTIPLE"
     TRUE_FALSE = "TRUE_FALSE"
@@ -32,7 +32,7 @@ class KindCountView(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    kind: Kind7
+    kind: Kind9
     misses: int
 
 
@@ -81,7 +81,7 @@ class MistakeSentenceView(BaseModel):
     video_title: Annotated[str, Field(alias="videoTitle")]
 
 
-class Kind9(StrEnum):
+class Kind11(StrEnum):
     SINGLE = "SINGLE"
     MULTIPLE = "MULTIPLE"
     TRUE_FALSE = "TRUE_FALSE"
@@ -96,7 +96,7 @@ class Kind9(StrEnum):
     LISTEN_REPEAT = "LISTEN_REPEAT"
 
 
-class State6(StrEnum):
+class State9(StrEnum):
     OPEN = "OPEN"
     FIXED = "FIXED"
 
@@ -109,7 +109,7 @@ class MistakeView(BaseModel):
     answer: MistakeAnswerView | None = None
     fixed_at: Annotated[AwareDatetime | None, Field(alias="fixedAt")] = None
     id: str
-    kind: Kind9
+    kind: Kind11
     last_missed_at: Annotated[AwareDatetime, Field(alias="lastMissedAt")]
     misses: int
     origins: list[MistakeOriginView]
@@ -118,7 +118,7 @@ class MistakeView(BaseModel):
     sentence: MistakeSentenceView | None = None
     set_id: Annotated[str | None, Field(alias="setId")] = None
     source: Source5
-    state: State6
+    state: State9
 
 
 class OptionId(RootModel[str]):

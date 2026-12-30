@@ -24,12 +24,14 @@ class MyExamLinkResource:
         return ExamLinkView.model_validate_json(response.content)
 
     def start_my_link_attempt(
-        self, code: str, *, idempotency_key: str | None = None
+        self, code: str, *, idempotency_key: str | None = None, trellis_device: str | None = None
     ) -> AttemptView:
         """``POST /api/me/exam-links/{code}/attempts``."""
         headers: dict[str, str] = {}
         if idempotency_key is not None:
             headers[HeaderName.IDEMPOTENCY_KEY] = idempotency_key
+        if trellis_device is not None:
+            headers[HeaderName.TRELLIS_DEVICE] = trellis_device
         response = self._http.request(
             HttpMethod.POST,
             MyExamLinkPaths.START_MY_LINK_ATTEMPT.format(code=quote(str(code), safe="")),

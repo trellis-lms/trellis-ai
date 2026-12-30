@@ -18,7 +18,7 @@ class FailureCode(StrEnum):
     ENGINE_ERROR = "ENGINE_ERROR"
 
 
-class Outcome1(StrEnum):
+class Outcome2(StrEnum):
     READY = "READY"
     FAILED = "FAILED"
 
@@ -95,7 +95,7 @@ class SegmentRequest(BaseModel):
     text: str
 
 
-class Kind17(StrEnum):
+class Kind20(StrEnum):
     MANUAL = "MANUAL"
     GENERATED = "GENERATED"
 
@@ -105,7 +105,7 @@ class Track(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    kind: Kind17
+    kind: Kind20
     kind_known: Annotated[bool, Field(alias="kindKnown")]
     source_language: Annotated[str, Field(alias="sourceLanguage")]
 
@@ -115,7 +115,7 @@ class TrackRequest(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    kind: Kind17
+    kind: Kind20
     kind_known: Annotated[bool | None, Field(alias="kindKnown")] = None
     source_language: Annotated[str, Field(alias="sourceLanguage")]
 
@@ -126,7 +126,7 @@ class FailureCode3(StrEnum):
     ENGINE_ERROR = "ENGINE_ERROR"
 
 
-class Status12(StrEnum):
+class Status13(StrEnum):
     PENDING = "PENDING"
     READY = "READY"
     FAILED = "FAILED"
@@ -157,7 +157,8 @@ class TranslationRequestView(BaseModel):
         populate_by_name=True,
     )
     failure_code: Annotated[FailureCode5 | None, Field(alias="failureCode")] = None
-    status: Status12
+    retry_at: Annotated[AwareDatetime | None, Field(alias="retryAt")] = None
+    status: Status13
     target_language: Annotated[str, Field(alias="targetLanguage")]
     transcript_id: Annotated[str, Field(alias="transcriptId")]
 
@@ -212,7 +213,7 @@ class RecordTranscriptResultRequest(BaseModel):
     attempt: int
     available_languages: Annotated[list[str] | None, Field(alias="availableLanguages")] = None
     failure_code: Annotated[FailureCode1 | None, Field(alias="failureCode")] = None
-    outcome: Outcome1
+    outcome: Outcome2
     segments: list[SegmentRequest] | None = None
     source: Source7 | None = None
     sources_changed_at: Annotated[AwareDatetime | None, Field(alias="sourcesChangedAt")] = None
@@ -227,7 +228,7 @@ class RecordTranslationResultRequest(BaseModel):
         populate_by_name=True,
     )
     failure_code: Annotated[FailureCode2 | None, Field(alias="failureCode")] = None
-    outcome: Outcome1
+    outcome: Outcome2
     segments: list[SegmentRequest] | None = None
     words: list[TranslationWordRequest] | None = None
 
@@ -254,7 +255,7 @@ class TranscriptView(BaseModel):
     language: str
     requested_at: Annotated[AwareDatetime, Field(alias="requestedAt")]
     segments: list[Segment]
-    status: Status12
+    status: Status13
     track: Track | None = None
     translate_to: Annotated[str | None, Field(alias="translateTo")] = None
     translation: list[Segment]
@@ -299,7 +300,7 @@ class RecordReadingResultRequest(BaseModel):
     engine_version: Annotated[int | None, Field(alias="engineVersion")] = None
     failure_code: Annotated[FailureCode | None, Field(alias="failureCode")] = None
     lines: list[ReadingLineRequest] | None = None
-    outcome: Outcome1
+    outcome: Outcome2
 
 
 class TranscriptReadingView(BaseModel):
@@ -310,5 +311,5 @@ class TranscriptReadingView(BaseModel):
     engine_version: Annotated[int | None, Field(alias="engineVersion")] = None
     failure_code: Annotated[FailureCode3 | None, Field(alias="failureCode")] = None
     lines: list[ReadingLineView]
-    status: Status12
+    status: Status13
     transcript_id: Annotated[str, Field(alias="transcriptId")]

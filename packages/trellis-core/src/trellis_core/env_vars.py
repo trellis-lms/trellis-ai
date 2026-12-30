@@ -78,15 +78,13 @@ class TrellisSettings(BaseSettings):
     typo fails at startup instead of as a 401 on the first request."""
 
     gemini_api_key: SecretStr | None = None
-    """Google Gemini API key, a translation provider of the ``video-translation`` worker. Unset or
-    blank: that provider is skipped."""
+    """Google Gemini API key of the ``video-translation`` worker, read only with ``control =
+    "local"``; deployed, the keys are saved in the admin page. Unset or blank: that provider is
+    skipped."""
     anthropic_api_key: SecretStr | None = None
-    """Anthropic API key, a translation provider of the ``video-translation`` worker. Unset or
-    blank: that provider is skipped."""
+    """Anthropic API key, for ``control = "local"`` as above."""
     openai_api_key: SecretStr | None = None
-    """OpenAI API key, a translation provider of the ``video-translation`` worker. Unset or blank:
-    that provider is skipped. With no provider key at all the worker reports every request as
-    ``NOT_CONFIGURED`` instead of translating."""
+    """OpenAI API key, for ``control = "local"`` as above."""
 
     supadata_api_key: SecretStr | None = None
     """API key of the hosted caption service (Supadata), for a local dry run of the

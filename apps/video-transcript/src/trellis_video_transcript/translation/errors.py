@@ -1,5 +1,7 @@
 """How a translation can fail, in the ways the pipeline cares about."""
 
+from enum import StrEnum
+
 from trellis_core.errors import TransientError
 from trellis_video_transcript.translation.model import TranslationFailureCode
 
@@ -17,4 +19,23 @@ class ProviderUnavailableError(TransientError):
 
 
 class ProviderQuotaError(ProviderUnavailableError):
-    """The provider's quota, balance or rate limit is exhausted: the next provider may still answer."""
+    """The provider's rate or quota limit is reached: the next provider may still answer."""
+
+
+class Rejection(StrEnum):
+    KEY_REFUSED = "KEY_REFUSED"
+    NO_CREDIT = "NO_CREDIT"
+    UNKNOWN_MODEL = "UNKNOWN_MODEL"
+
+
+class ProviderRejectedError(TranslationRefusedError):
+    """This provider will not answer however often it is asked; another may."""
+
+    def __init__(self, rejection: Rejection, reason: str) -> None:
+        code = (
+            TranslationFailureCode.NOT_CONFIGURED
+            if rejection is Rejection.KEY_REFUSED
+            else TranslationFailureCode.UPSTREAM_ERROR
+        )
+        super().__init__(code, f"{rejection.value}, {reason}")
+        self.rejection = rejection

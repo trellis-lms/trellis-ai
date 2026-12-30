@@ -6,21 +6,22 @@ from pydantic import SecretStr
 
 from trellis_core.env_vars import get_settings
 from trellis_core.json_types import JsonObject
-from trellis_core.logs import get_logger
 from trellis_core.plugins import SupportStatus, plugin
 from trellis_events.generated.video_transcript_translation_requested_v1 import EVENT_TYPE
 from trellis_events.inbox.base import InboxGuard
 from trellis_events.inbox.memory import InMemoryInboxGuard
 from trellis_events.worker import WorkerContext, WorkerDefinition, WorkerParts
 from trellis_sdk.client import TrellisClient
+from trellis_video_transcript.config import ControlMode
 from trellis_video_transcript.translation.action import TranslateTranscript
 from trellis_video_transcript.translation.config import VideoTranslationConfig
 from trellis_video_transcript.translation.constants import WORKER_NAME, LlmProvider
-from trellis_video_transcript.translation.llm import select_translator
-from trellis_video_transcript.translation.provider import Translator
+from trellis_video_transcript.translation.providers import (
+    BackendTranslators,
+    EnvironmentTranslators,
+    TranslatorSource,
+)
 from trellis_video_transcript.translation.sink import SdkTranscriptLines, SdkTranslationSink
-
-_log = get_logger(__name__)
 
 
 @plugin(
@@ -35,8 +36,23 @@ class VideoTranslationWorker(WorkerDefinition):
         config = VideoTranslationConfig.model_validate(worker_config)
         # Fails fast with a ConfigurationError (exit 78) when the backend credentials are missing.
         client = TrellisClient.from_env()
+        translators = self._translators(config, client)
+
+        if ctx.database_url is not None:
+            return self._postgres(ctx.database_url, ctx, config, translators, client, client.close)
+        inbox = InMemoryInboxGuard(ctx.settings.consumer_name)
+        return WorkerParts(
+            event_types=frozenset({EVENT_TYPE}),
+            action=self._action(inbox, ctx, config, translators, client),
+            close=client.close,
+        )
+
+    @staticmethod
+    def _translators(config: VideoTranslationConfig, client: TrellisClient) -> TranslatorSource:
+        if config.control is ControlMode.BACKEND:
+            return BackendTranslators(client.translation_provider, config)
         settings = get_settings()
-        translator = select_translator(
+        return EnvironmentTranslators.select(
             config,
             {
                 LlmProvider.GEMINI: settings.gemini_api_key,
@@ -44,40 +60,19 @@ class VideoTranslationWorker(WorkerDefinition):
                 LlmProvider.OPENAI: settings.openai_api_key,
             },
         )
-        if translator is None:
-            # Still runs, so requests settle as NOT_CONFIGURED instead of waiting for a timeout.
-            _log.warning(
-                "no LLM API key is set for the configured providers: translations will report "
-                "NOT_CONFIGURED",
-                providers=[provider.value for provider in config.providers],
-            )
-
-        def close() -> None:
-            if translator is not None:
-                translator.close()
-            client.close()
-
-        if ctx.database_url is not None:
-            return self._postgres(ctx.database_url, ctx, config, translator, client, close)
-        inbox = InMemoryInboxGuard(ctx.settings.consumer_name)
-        return WorkerParts(
-            event_types=frozenset({EVENT_TYPE}),
-            action=self._action(inbox, ctx, config, translator, client),
-            close=close,
-        )
 
     @staticmethod
     def _action[TxT](
         inbox: InboxGuard[TxT],
         ctx: WorkerContext,
         config: VideoTranslationConfig,
-        translator: Translator | None,
+        translators: TranslatorSource,
         client: TrellisClient,
     ) -> TranslateTranscript[TxT]:
         return TranslateTranscript(
             inbox,
             SdkTranscriptLines(client.video_transcript),
-            translator,
+            translators,
             SdkTranslationSink(client.video_transcript),
             ctx.report,
             batch_size=config.batch_size,
@@ -90,7 +85,7 @@ class VideoTranslationWorker(WorkerDefinition):
         dsn: SecretStr,
         ctx: WorkerContext,
         config: VideoTranslationConfig,
-        translator: Translator | None,
+        translators: TranslatorSource,
         client: TrellisClient,
         close_clients: Callable[[], None],
     ) -> WorkerParts:
@@ -105,7 +100,7 @@ class VideoTranslationWorker(WorkerDefinition):
 
         return WorkerParts(
             event_types=frozenset({EVENT_TYPE}),
-            action=VideoTranslationWorker._action(inbox, ctx, config, translator, client),
+            action=VideoTranslationWorker._action(inbox, ctx, config, translators, client),
             ready=inbox.check,
             close=close,
         )

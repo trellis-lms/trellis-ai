@@ -12,6 +12,7 @@ from trellis_sdk.generated.models.user_admin import (
     AdminUserPage,
     AdminUserSessionPage,
     RevokedSessionsView,
+    SetUserPasswordRequest,
     UserAdminReasonRequest,
 )
 from trellis_sdk.http import TrellisHttpClient
@@ -69,6 +70,20 @@ class UserAdminResource:
         """``GET /api/admin/users/{id}``."""
         response = self._http.request(
             HttpMethod.GET, UserAdminPaths.GET_1.format(id=quote(str(id), safe=""))
+        )
+        return AdminUserDetailView.model_validate_json(response.content)
+
+    def set_password(
+        self, id: int, body: SetUserPasswordRequest, *, idempotency_key: str
+    ) -> AdminUserDetailView:
+        """``POST /api/admin/users/{id}/password``."""
+        headers: dict[str, str] = {}
+        headers[HeaderName.IDEMPOTENCY_KEY] = idempotency_key
+        response = self._http.request(
+            HttpMethod.POST,
+            UserAdminPaths.SET_PASSWORD.format(id=quote(str(id), safe="")),
+            headers=headers,
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
         )
         return AdminUserDetailView.model_validate_json(response.content)
 

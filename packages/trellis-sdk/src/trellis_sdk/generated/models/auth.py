@@ -38,6 +38,14 @@ class AuthenticatedUser(BaseModel):
     permissions: list[str]
 
 
+class AuthorizationRedirect(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    authorization_url: Annotated[str, Field(alias="authorizationUrl")]
+
+
 class ForgotPasswordRequest(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -63,6 +71,39 @@ class LogoutRequest(BaseModel):
     refresh_token: Annotated[str, Field(alias="refreshToken", max_length=128, min_length=0)]
 
 
+class OAuthAuthorizationRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    code_challenge: Annotated[str, Field(alias="codeChallenge", pattern="[A-Za-z0-9_-]{43}")]
+    nonce: Annotated[str, Field(pattern="[A-Za-z0-9._~-]{16,512}")]
+    redirect_uri: Annotated[str, Field(alias="redirectUri", max_length=2048, min_length=0)]
+    state: Annotated[str, Field(pattern="[A-Za-z0-9._~-]{16,512}")]
+
+
+class OAuthLinkRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    link_token: Annotated[
+        str, Field(alias="linkToken", max_length=128, min_length=0, pattern="[A-Za-z0-9_-]+")
+    ]
+    password: Annotated[str, Field(max_length=128, min_length=0)]
+
+
+class OAuthSignInRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    code: Annotated[str, Field(max_length=2048, min_length=0, pattern="[\\x21-\\x7E]+")]
+    code_verifier: Annotated[str, Field(alias="codeVerifier", pattern="[A-Za-z0-9._~-]{43,128}")]
+    nonce: Annotated[str, Field(pattern="[A-Za-z0-9._~-]{16,512}")]
+    redirect_uri: Annotated[str, Field(alias="redirectUri", max_length=2048, min_length=0)]
+
+
 class RefreshRequest(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -81,11 +122,29 @@ class RegisterRequest(BaseModel):
     password: Annotated[str, Field(max_length=128, min_length=8)]
 
 
+class ResendVerificationRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    email: Annotated[EmailStr, Field(max_length=320, min_length=0)]
+
+
 class ResetPasswordRequest(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
         populate_by_name=True,
     )
     code: Annotated[str, Field(max_length=64, min_length=0)]
+    email: Annotated[EmailStr, Field(max_length=320, min_length=0)]
+    new_password: Annotated[str, Field(alias="newPassword", max_length=128, min_length=8)]
+
+
+class TemporaryPasswordRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    current_password: Annotated[str, Field(alias="currentPassword", max_length=128, min_length=0)]
     email: Annotated[EmailStr, Field(max_length=320, min_length=0)]
     new_password: Annotated[str, Field(alias="newPassword", max_length=128, min_length=8)]

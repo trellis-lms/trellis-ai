@@ -10,7 +10,7 @@ from typing import Annotated
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 
-class Kind6(StrEnum):
+class Kind8(StrEnum):
     STUDENT_JOINED = "STUDENT_JOINED"
     ROUND_OPENED = "ROUND_OPENED"
     REMINDER = "REMINDER"
@@ -38,7 +38,7 @@ class InboxItemResponse(BaseModel):
     )
     context: str | None = None
     id: str
-    kind: Kind6
+    kind: Kind8
     note: str | None = None
     occurred_at: Annotated[AwareDatetime, Field(alias="occurredAt")]
     read_at: Annotated[AwareDatetime | None, Field(alias="readAt")] = None

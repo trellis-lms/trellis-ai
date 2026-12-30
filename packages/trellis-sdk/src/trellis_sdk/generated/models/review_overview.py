@@ -9,7 +9,7 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from trellis_sdk.generated.models.common import CardType, Kind4, Rating, Topic
+from trellis_sdk.generated.models.common import CardType, Kind5, Rating, Topic
 
 
 class DayRatingsView(BaseModel):
@@ -31,7 +31,7 @@ class DeckView(BaseModel):
     due: int
     fresh: int
     id: str
-    kind: Kind4
+    kind: Kind5
     title: str | None = None
     total: int
 

@@ -18,7 +18,7 @@ from trellis_sdk.generated.models.common import (
 )
 
 
-class Kind(StrEnum):
+class Kind1(StrEnum):
     FILL_BLANK = "FILL_BLANK"
     DICTATION = "DICTATION"
     SHADOWING = "SHADOWING"
@@ -32,14 +32,14 @@ class AnswerLessonSentenceRequest(BaseModel):
     )
     client_answer_id: Annotated[str, Field(alias="clientAnswerId")]
     correct_count: Annotated[int | None, Field(alias="correctCount")] = None
-    kind: Kind
+    kind: Kind1
     score: int | None = None
     self_rating: Annotated[SelfRating | None, Field(alias="selfRating")] = None
     total_count: Annotated[int | None, Field(alias="totalCount")] = None
     typed: str | None = None
 
 
-class State7(StrEnum):
+class State10(StrEnum):
     NONE = "NONE"
     HANDED_IN = "HANDED_IN"
     MISSED = "MISSED"
@@ -53,7 +53,7 @@ class MyQuizView(BaseModel):
     )
     name: str
     round_id: Annotated[str, Field(alias="roundId")]
-    state: State7
+    state: State10
 
 
 class MyLessonProgressView(BaseModel):

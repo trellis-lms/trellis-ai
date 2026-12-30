@@ -46,7 +46,7 @@ class LessonWordRequest(BaseModel):
     word: str
 
 
-class Status15(StrEnum):
+class Status16(StrEnum):
     DRAFT = "DRAFT"
     UNASSIGNED = "UNASSIGNED"
     ACTIVE = "ACTIVE"
@@ -102,7 +102,7 @@ class VideoLessonCardView(BaseModel):
     key_sentence_count: Annotated[int, Field(alias="keySentenceCount")]
     language: str
     overdue: int
-    status: Status15
+    status: Status16
     title: str
     video_id: Annotated[str, Field(alias="videoId")]
     word_count: Annotated[int, Field(alias="wordCount")]

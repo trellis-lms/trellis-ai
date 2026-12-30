@@ -16,7 +16,8 @@ from trellis_video_transcript.translation.model import (
     TranslationOutcome,
     TranslationResult,
 )
-from trellis_video_transcript.translation.provider import Translator
+from trellis_video_transcript.translation.progress import Progress
+from trellis_video_transcript.translation.providers import TranslatorSource
 from trellis_video_transcript.translation.sink import TranscriptLines, TranslationSink
 from trellis_video_transcript.translation.translate import translate_lines
 
@@ -28,7 +29,7 @@ class TranslateTranscript[TxT]:
         self,
         inbox: InboxGuard[TxT],
         transcripts: TranscriptLines,
-        translator: Translator | None,
+        translators: TranslatorSource,
         sink: TranslationSink,
         report: PipelineReport,
         *,
@@ -38,7 +39,8 @@ class TranslateTranscript[TxT]:
     ) -> None:
         self._inbox = inbox
         self._transcripts = transcripts
-        self._translator = translator
+        self._translators = translators
+        self._progress = Progress()
         self._sink = sink
         self._report = report
         self._batch_size = batch_size
@@ -66,6 +68,8 @@ class TranslateTranscript[TxT]:
                     _log.warning("transcript is not ready, nothing to translate")
                     return
                 self._deliver(job, result)
+                if result.outcome is TranslationOutcome.READY:
+                    self._progress.forget(job)
                 _log.info(
                     "translation result sent",
                     transcript_id=job.transcript_id,
@@ -82,22 +86,26 @@ class TranslateTranscript[TxT]:
             raise
 
     def _resolve(self, job: TranslationJob) -> TranslationResult | None:
-        if self._translator is None:
+        translator = self._translators.for_job()
+        if translator is None:
             return TranslationResult.failed(TranslationFailureCode.NOT_CONFIGURED)
         lines = self._transcripts.lines(job.transcript_id)
         if lines is None:
             return None
         try:
             translated = translate_lines(
-                self._translator,
+                translator,
                 lines,
                 source_language=job.source_language,
                 target_language=job.target_language,
                 batch_size=self._batch_size,
+                done=self._progress.of(job),
             )
         except TranslationRefusedError as refused:
             _log.error("translation refused", failure_code=refused.code.value, reason=str(refused))
             return TranslationResult.failed(refused.code)
+        finally:
+            translator.finish()
         return TranslationResult(
             TranslationOutcome.READY,
             lines=translated.lines,

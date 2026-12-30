@@ -23,4 +23,5 @@ class VideoLearnerView(BaseModel):
         populate_by_name=True,
     )
     learner_id: Annotated[str, Field(alias="learnerId")]
+    server_translation: Annotated[bool, Field(alias="serverTranslation")]
     time_zone: Annotated[str, Field(alias="timeZone")]
