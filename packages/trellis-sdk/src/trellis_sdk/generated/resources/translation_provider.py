@@ -10,6 +10,8 @@ from pydantic import TypeAdapter
 from trellis_sdk.generated.endpoints.http_names import HeaderName, HttpMethod, QueryParam
 from trellis_sdk.generated.endpoints.paths import TranslationProviderPaths
 from trellis_sdk.generated.models.translation_provider import (
+    ReportTranslationKeyAnsweredRequest,
+    ReportTranslationKeyLimitedRequest,
     ReportTranslationKeyRefusedRequest,
     ReportTranslationTokensRequest,
     SaveTranslationKeyRequest,
@@ -54,6 +56,14 @@ class TranslationProviderResource:
         )
         return TranslationProvidersView.model_validate_json(response.content)
 
+    def report_translation_key_answered(self, body: ReportTranslationKeyAnsweredRequest) -> None:
+        """``PUT /api/translation-providers/answering-keys``."""
+        self._http.request(
+            HttpMethod.PUT,
+            TranslationProviderPaths.REPORT_TRANSLATION_KEY_ANSWERED,
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+
     def list_translation_provider_changes(
         self, *, first: int | None = None, after: str | None = None
     ) -> TranslationProviderChangePage:
@@ -69,6 +79,14 @@ class TranslationProviderResource:
             params=params,
         )
         return TranslationProviderChangePage.model_validate_json(response.content)
+
+    def report_translation_key_limited(self, body: ReportTranslationKeyLimitedRequest) -> None:
+        """``PUT /api/translation-providers/limited-keys``."""
+        self._http.request(
+            HttpMethod.PUT,
+            TranslationProviderPaths.REPORT_TRANSLATION_KEY_LIMITED,
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
 
     def report_translation_key_refused(self, body: ReportTranslationKeyRefusedRequest) -> None:
         """``PUT /api/translation-providers/rejected-keys``."""

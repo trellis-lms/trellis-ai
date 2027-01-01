@@ -44,6 +44,7 @@ from trellis_video_transcript.translation.constants import (
     NO_CREDIT_STATUS,
     OPENAI_REASONING_OFF_PREFIX,
     OUTPUT_RETRIES,
+    OVERLOADED_STATUS_CODES,
     RATE_LIMIT_STATUS,
     RETRY_DELAYS_S,
     RETRY_JITTER,
@@ -55,6 +56,7 @@ from trellis_video_transcript.translation.constants import (
 )
 from trellis_video_transcript.translation.deadline import Deadline
 from trellis_video_transcript.translation.errors import (
+    ProviderLimit,
     ProviderQuotaError,
     ProviderRejectedError,
     ProviderUnavailableError,
@@ -272,7 +274,11 @@ def _classify(exc: ModelHTTPError) -> Exception:
     if status == UNKNOWN_MODEL_STATUS or any(marker in body for marker in UNKNOWN_MODEL_MARKERS):
         return ProviderRejectedError(Rejection.UNKNOWN_MODEL, reason)
     if status >= SERVER_ERROR_STATUS_FLOOR:
-        return ProviderUnavailableError(reason, retry_after_s=_retry_after_s(exc))
+        return ProviderUnavailableError(
+            reason,
+            retry_after_s=_retry_after_s(exc),
+            limit=ProviderLimit.OVERLOADED if status in OVERLOADED_STATUS_CODES else None,
+        )
     return TranslationRefusedError(TranslationFailureCode.UPSTREAM_ERROR, reason)
 
 
@@ -327,6 +333,12 @@ class FailoverTranslator:
     def key_refused(self, provider: LlmProvider) -> None:
         """A provider refused its key."""
 
+    def provider_limited(self, provider: LlmProvider, limit: ProviderLimit) -> None:
+        """A provider did not answer for a reason the admin should see."""
+
+    def provider_answered(self, provider: LlmProvider) -> None:
+        """A provider translated a batch."""
+
     def finish(self) -> None:
         """The job is over."""
 
@@ -362,6 +374,8 @@ class FailoverTranslator:
                     break
                 except ProviderUnavailableError as down:
                     failed = down
+                    if down.limit is not None:
+                        self.provider_limited(translator.provider, down.limit)
                     _log.warning(
                         "provider did not answer a batch",
                         provider=translator.provider.value,
@@ -379,6 +393,7 @@ class FailoverTranslator:
                 else:
                     if self._deadline is not None:
                         self._deadline.progressed()
+                    self.provider_answered(translator.provider)
                     return translated
                 finally:
                     self._pool.release(translator.provider)
@@ -432,6 +447,8 @@ class FailoverTranslator:
         )
         if rejection is Rejection.KEY_REFUSED:
             self.key_refused(translator.provider)
+        elif rejection is Rejection.NO_CREDIT:
+            self.provider_limited(translator.provider, ProviderLimit.NO_CREDIT)
 
 
 def _delay_s(tried: int, failure: ProviderUnavailableError) -> float:

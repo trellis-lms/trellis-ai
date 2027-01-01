@@ -529,7 +529,9 @@ class TranslationProviderPaths:
 
     GET_TRANSLATION_PROVIDERS: Final = "/api/translation-providers"
     SAVE_TRANSLATION_PROVIDERS: Final = "/api/translation-providers"
+    REPORT_TRANSLATION_KEY_ANSWERED: Final = "/api/translation-providers/answering-keys"
     LIST_TRANSLATION_PROVIDER_CHANGES: Final = "/api/translation-providers/changes"
+    REPORT_TRANSLATION_KEY_LIMITED: Final = "/api/translation-providers/limited-keys"
     REPORT_TRANSLATION_KEY_REFUSED: Final = "/api/translation-providers/rejected-keys"
     REPORT_TRANSLATION_TOKENS: Final = "/api/translation-providers/token-usage"
     READ_TRANSLATION_PROVIDER_KEYS: Final = "/api/translation-providers/worker"

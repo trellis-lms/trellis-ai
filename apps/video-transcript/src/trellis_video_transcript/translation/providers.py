@@ -10,6 +10,8 @@ from trellis_core.errors import TrellisError
 from trellis_core.logs import get_logger
 from trellis_core.secrets import SecretRegistry
 from trellis_sdk.generated.models.translation_provider import (
+    ReportTranslationKeyAnsweredRequest,
+    ReportTranslationKeyLimitedRequest,
     ReportTranslationKeyRefusedRequest,
     ReportTranslationTokensRequest,
     WorkerTranslationProviderView,
@@ -18,7 +20,7 @@ from trellis_sdk.generated.resources.translation_provider import TranslationProv
 from trellis_video_transcript.translation.config import VideoTranslationConfig
 from trellis_video_transcript.translation.constants import LlmProvider
 from trellis_video_transcript.translation.deadline import Deadline
-from trellis_video_transcript.translation.errors import ProviderUnavailableError
+from trellis_video_transcript.translation.errors import ProviderLimit, ProviderUnavailableError
 from trellis_video_transcript.translation.llm import (
     FailoverTranslator,
     LlmModel,
@@ -122,6 +124,7 @@ class BackendTranslators:
             raise ProviderUnavailableError("the translation providers could not be read") from exc
         translators: list[PydanticAiTranslator] = []
         revisions: dict[LlmProvider, str] = {}
+        limited: set[LlmProvider] = set()
         with self._models_lock:
             models: dict[tuple[LlmProvider, str, str], LlmModel] = {}
             for entry in saved:
@@ -130,6 +133,8 @@ class BackendTranslators:
                 identity = (provider, entry.model, entry.revision)
                 models[identity] = self._models.get(identity) or self._build(provider, entry)
                 revisions[provider] = entry.revision
+                if entry.limited:
+                    limited.add(provider)
                 translators.append(_translator(provider, models[identity], self._config))
             self._models = models
         if not translators:
@@ -138,6 +143,7 @@ class BackendTranslators:
             self._resource,
             translators,
             revisions,
+            limited,
             self._pool,
             self._config.request_timeout_s,
         )
@@ -156,6 +162,7 @@ class _ReportedTranslators(FailoverTranslator):
         resource: TranslationProviderResource,
         translators: Sequence[PydanticAiTranslator],
         revisions: dict[LlmProvider, str],
+        limited: set[LlmProvider],
         pool: ProviderPool,
         call_timeout_s: float,
     ) -> None:
@@ -163,6 +170,10 @@ class _ReportedTranslators(FailoverTranslator):
         self._resource = resource
         self._revisions = revisions
         self._all = tuple(translators)
+        # What the backend holds about each limited provider, so only a change is reported. None for
+        # a limit noted before this job, whose kind the worker is not told.
+        self._limits: dict[LlmProvider, ProviderLimit | None] = dict.fromkeys(limited)
+        self._report_lock = threading.Lock()
 
     def key_refused(self, provider: LlmProvider) -> None:
         try:
@@ -174,6 +185,41 @@ class _ReportedTranslators(FailoverTranslator):
         except TrellisError:
             # The next job finds out again.
             _log.warning("could not report a refused key", provider=provider.value)
+
+    def provider_limited(self, provider: LlmProvider, limit: ProviderLimit) -> None:
+        with self._report_lock:
+            if self._limits.get(provider) is limit:
+                return
+            try:
+                self._resource.report_translation_key_limited(
+                    ReportTranslationKeyLimitedRequest.model_validate(
+                        {
+                            "provider": provider.name,
+                            "revision": int(self._revisions[provider]),
+                            "limit": limit.value,
+                        }
+                    )
+                )
+            except TrellisError:
+                # The next answer of this kind is reported again.
+                _log.warning("could not report a limited provider", provider=provider.value)
+            else:
+                self._limits[provider] = limit
+
+    def provider_answered(self, provider: LlmProvider) -> None:
+        with self._report_lock:
+            if provider not in self._limits:
+                return
+            try:
+                self._resource.report_translation_key_answered(
+                    ReportTranslationKeyAnsweredRequest.model_validate(
+                        {"provider": provider.name, "revision": int(self._revisions[provider])}
+                    )
+                )
+            except TrellisError:
+                _log.warning("could not report an answering provider", provider=provider.value)
+            else:
+                del self._limits[provider]
 
     def finish(self) -> None:
         for translator in self._all:

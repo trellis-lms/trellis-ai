@@ -14,17 +14,38 @@ class TranslationRefusedError(Exception):
         self.code = code
 
 
+class ProviderLimit(StrEnum):
+    """Why a provider does not answer for now; mirror of the backend's ``TranslationProviderLimit``."""
+
+    RATE_LIMIT = "RATE_LIMIT"
+    NO_CREDIT = "NO_CREDIT"
+    OVERLOADED = "OVERLOADED"
+
+
 class ProviderUnavailableError(TransientError):
     """The provider is overloaded, rate limited or unreachable: the batch is tried again."""
 
-    def __init__(self, reason: str, *, retry_after_s: float | None = None) -> None:
+    limit: ProviderLimit | None = None
+    """What the admin is told about the provider; None when nothing says why."""
+
+    def __init__(
+        self,
+        reason: str,
+        *,
+        retry_after_s: float | None = None,
+        limit: ProviderLimit | None = None,
+    ) -> None:
         super().__init__(reason)
         self.retry_after_s = retry_after_s
         """What the provider asked to be left alone for, when it said."""
+        if limit is not None:
+            self.limit = limit
 
 
 class ProviderQuotaError(ProviderUnavailableError):
     """The provider's rate or quota limit is reached: the next provider may still answer."""
+
+    limit = ProviderLimit.RATE_LIMIT
 
 
 class Rejection(StrEnum):

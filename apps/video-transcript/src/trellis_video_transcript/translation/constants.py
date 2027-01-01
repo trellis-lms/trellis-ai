@@ -36,6 +36,8 @@ KEY_REFUSED_MARKERS: Final = ("API_KEY_INVALID",)
 NO_CREDIT_MARKERS: Final = ("credit balance is too low", "insufficient_quota")
 UNKNOWN_MODEL_MARKERS: Final = ("model_not_found",)
 SERVER_ERROR_STATUS_FLOOR: Final = 500
+# 503 is the common answer of a busy service; 529 is Anthropic's.
+OVERLOADED_STATUS_CODES: Final = frozenset({503, 529})
 
 # Times the model is asked to fix an answer that does not match the lines before the batch is split.
 OUTPUT_RETRIES: Final = 1

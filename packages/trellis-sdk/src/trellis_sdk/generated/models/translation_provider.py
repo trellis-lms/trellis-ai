@@ -16,6 +16,31 @@ class Provider4(StrEnum):
     OPENAI = "OPENAI"
 
 
+class ReportTranslationKeyAnsweredRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    provider: Provider4
+    revision: int
+
+
+class Limit(StrEnum):
+    RATE_LIMIT = "RATE_LIMIT"
+    NO_CREDIT = "NO_CREDIT"
+    OVERLOADED = "OVERLOADED"
+
+
+class ReportTranslationKeyLimitedRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    limit: Limit
+    provider: Provider4
+    revision: int
+
+
 class ReportTranslationKeyRefusedRequest(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -106,6 +131,8 @@ class TranslationProviderView(BaseModel):
     enabled: bool
     input_tokens_today: Annotated[int, Field(alias="inputTokensToday")]
     last_four: Annotated[str | None, Field(alias="lastFour")] = None
+    limit: Limit | None = None
+    limited_at: Annotated[AwareDatetime | None, Field(alias="limitedAt")] = None
     model: str
     output_tokens_today: Annotated[int, Field(alias="outputTokensToday")]
     provider: Provider4
@@ -128,7 +155,7 @@ class TranslationProvidersView(BaseModel):
     version: int
 
 
-class Provider10(StrEnum):
+class Provider12(StrEnum):
     GEMINI = "GEMINI"
     ANTHROPIC = "ANTHROPIC"
     OPENAI = "OPENAI"
@@ -140,8 +167,9 @@ class WorkerTranslationProviderView(BaseModel):
         populate_by_name=True,
     )
     key: str
+    limited: bool
     model: str
-    provider: Provider10
+    provider: Provider12
     revision: str
 
 
