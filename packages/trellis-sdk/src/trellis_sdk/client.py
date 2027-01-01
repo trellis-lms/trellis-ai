@@ -31,18 +31,22 @@ class TrellisClient(GeneratedResources):
         self.http = TrellisHttpClient(config, credentials)
 
     @classmethod
-    def from_env(cls) -> Self:
+    def from_env(cls, delegated_user_id: str | None = None) -> Self:
         """``TRELLIS_API_URL`` plus at most one credential.
 
         * ``TRELLIS_API_INTERNAL_KEY`` (+ required ``TRELLIS_API_DELEGATED_USER_ID``): trusted-service mode.
         * ``TRELLIS_API_TOKEN``: bearer token. Setting both is a configuration error.
         * neither: anonymous requests.
+
+        ``delegated_user_id`` replaces ``TRELLIS_API_DELEGATED_USER_ID``, for a process that acts
+        as more than one service account.
         """
         settings = get_settings()
+        user_id = delegated_user_id or settings.api_delegated_user_id
         if not settings.api_url:
             raise ConfigurationError("TRELLIS_API_URL is not set")
         if settings.api_internal_key is None:
-            if settings.api_delegated_user_id is not None:
+            if user_id is not None:
                 raise ConfigurationError(
                     "TRELLIS_API_DELEGATED_USER_ID is set without TRELLIS_API_INTERNAL_KEY"
                 )
@@ -51,12 +55,10 @@ class TrellisClient(GeneratedResources):
             raise ConfigurationError(
                 "TRELLIS_API_TOKEN and TRELLIS_API_INTERNAL_KEY are mutually exclusive"
             )
-        if settings.api_delegated_user_id is None:
+        if user_id is None:
             raise ConfigurationError("TRELLIS_API_INTERNAL_KEY needs TRELLIS_API_DELEGATED_USER_ID")
         config = HttpClientConfig.model_validate({"base_url": settings.api_url})
-        return cls(
-            config, InternalKeyProvider(settings.api_internal_key, settings.api_delegated_user_id)
-        )
+        return cls(config, InternalKeyProvider(settings.api_internal_key, user_id))
 
     @classmethod
     def from_values(cls, api_url: str, token: SecretStr | None) -> Self:

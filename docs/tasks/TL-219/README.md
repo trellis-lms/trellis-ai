@@ -1,7 +1,7 @@
 # TL-219 — [AI] Sort saved words into the fixed review topics
 
 Jira: [TL-219](https://tama-nguyen.atlassian.net/browse/TL-219). Status: worker and backend endpoint in review.
-Repositories: trellis-ai (`apps/word-topics`), trellis-backend (event `review.word-saved` v1,
+Repositories: trellis-ai (`apps/embedding`), trellis-backend (event `review.word-saved` v1,
 `PUT /api/review/cards/{id}/topic-result`, role `word-topic-worker`). Rules and the 18 topics:
 trellis-web `docs/tasks/TL-206/word-topics.md`.
 

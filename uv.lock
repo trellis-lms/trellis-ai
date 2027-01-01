@@ -11,14 +11,13 @@ members = [
     "trellis-ai-workspace",
     "trellis-cli",
     "trellis-core",
+    "trellis-embedding",
     "trellis-events",
     "trellis-notification-stats",
     "trellis-rag",
     "trellis-sdk",
     "trellis-transcript-readings",
-    "trellis-video-public-sort",
     "trellis-video-transcript",
-    "trellis-word-topics",
 ]
 constraints = [{ name = "numpy", specifier = "<2.4" }]
 
@@ -1960,14 +1959,13 @@ source = { virtual = "." }
 dependencies = [
     { name = "trellis-cli" },
     { name = "trellis-core" },
+    { name = "trellis-embedding" },
     { name = "trellis-events", extra = ["kafka", "postgres"] },
     { name = "trellis-notification-stats" },
     { name = "trellis-rag" },
     { name = "trellis-sdk" },
     { name = "trellis-transcript-readings" },
-    { name = "trellis-video-public-sort" },
     { name = "trellis-video-transcript" },
-    { name = "trellis-word-topics" },
 ]
 
 [package.dev-dependencies]
@@ -1986,14 +1984,13 @@ dev = [
 requires-dist = [
     { name = "trellis-cli", editable = "packages/trellis-cli" },
     { name = "trellis-core", editable = "packages/trellis-core" },
+    { name = "trellis-embedding", editable = "apps/embedding" },
     { name = "trellis-events", extras = ["kafka", "postgres"], editable = "packages/trellis-events" },
     { name = "trellis-notification-stats", editable = "apps/notification-stats" },
     { name = "trellis-rag", editable = "packages/trellis-rag" },
     { name = "trellis-sdk", editable = "packages/trellis-sdk" },
     { name = "trellis-transcript-readings", editable = "apps/transcript-readings" },
-    { name = "trellis-video-public-sort", editable = "apps/video-public-sort" },
     { name = "trellis-video-transcript", editable = "apps/video-transcript" },
-    { name = "trellis-word-topics", editable = "apps/word-topics" },
 ]
 
 [package.metadata.requires-dev]
@@ -2056,6 +2053,48 @@ requires-dist = [
     { name = "structlog", specifier = ">=24.4" },
 ]
 provides-extras = ["otlp"]
+
+[[package]]
+name = "trellis-embedding"
+version = "0.1.0"
+source = { editable = "apps/embedding" }
+dependencies = [
+    { name = "httpx" },
+    { name = "py3langid" },
+    { name = "trellis-core" },
+    { name = "trellis-events" },
+    { name = "trellis-sdk" },
+]
+
+[package.optional-dependencies]
+kafka = [
+    { name = "trellis-events", extra = ["kafka"] },
+]
+model = [
+    { name = "sentence-transformers" },
+    { name = "torch", version = "2.16.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'linux'" },
+    { name = "torch", version = "2.16.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform == 'linux'" },
+    { name = "wordfreq" },
+]
+postgres = [
+    { name = "trellis-events", extra = ["postgres"] },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.27,<1" },
+    { name = "py3langid", specifier = ">=0.4,<0.5" },
+    { name = "sentence-transformers", marker = "extra == 'model'", specifier = ">=5,<7" },
+    { name = "torch", marker = "sys_platform == 'linux' and extra == 'model'", specifier = ">=2.8,<3", index = "https://download.pytorch.org/whl/cpu" },
+    { name = "torch", marker = "sys_platform != 'linux' and extra == 'model'", specifier = ">=2.8,<3" },
+    { name = "trellis-core", editable = "packages/trellis-core" },
+    { name = "trellis-events", editable = "packages/trellis-events" },
+    { name = "trellis-events", extras = ["kafka"], marker = "extra == 'kafka'", editable = "packages/trellis-events" },
+    { name = "trellis-events", extras = ["postgres"], marker = "extra == 'postgres'", editable = "packages/trellis-events" },
+    { name = "trellis-sdk", editable = "packages/trellis-sdk" },
+    { name = "wordfreq", marker = "extra == 'model'", specifier = ">=3.1,<4" },
+]
+provides-extras = ["kafka", "postgres", "model"]
 
 [[package]]
 name = "trellis-events"
@@ -2174,48 +2213,6 @@ requires-dist = [
 provides-extras = ["kafka", "postgres"]
 
 [[package]]
-name = "trellis-video-public-sort"
-version = "0.1.0"
-source = { editable = "apps/video-public-sort" }
-dependencies = [
-    { name = "httpx" },
-    { name = "py3langid" },
-    { name = "trellis-core" },
-    { name = "trellis-events" },
-    { name = "trellis-sdk" },
-]
-
-[package.optional-dependencies]
-kafka = [
-    { name = "trellis-events", extra = ["kafka"] },
-]
-model = [
-    { name = "sentence-transformers" },
-    { name = "torch", version = "2.16.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'linux'" },
-    { name = "torch", version = "2.16.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform == 'linux'" },
-    { name = "wordfreq" },
-]
-postgres = [
-    { name = "trellis-events", extra = ["postgres"] },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "httpx", specifier = ">=0.27,<1" },
-    { name = "py3langid", specifier = ">=0.4,<0.5" },
-    { name = "sentence-transformers", marker = "extra == 'model'", specifier = ">=5,<7" },
-    { name = "torch", marker = "sys_platform == 'linux' and extra == 'model'", specifier = ">=2.8,<3", index = "https://download.pytorch.org/whl/cpu" },
-    { name = "torch", marker = "sys_platform != 'linux' and extra == 'model'", specifier = ">=2.8,<3" },
-    { name = "trellis-core", editable = "packages/trellis-core" },
-    { name = "trellis-events", editable = "packages/trellis-events" },
-    { name = "trellis-events", extras = ["kafka"], marker = "extra == 'kafka'", editable = "packages/trellis-events" },
-    { name = "trellis-events", extras = ["postgres"], marker = "extra == 'postgres'", editable = "packages/trellis-events" },
-    { name = "trellis-sdk", editable = "packages/trellis-sdk" },
-    { name = "wordfreq", marker = "extra == 'model'", specifier = ">=3.1,<4" },
-]
-provides-extras = ["kafka", "postgres", "model"]
-
-[[package]]
 name = "trellis-video-transcript"
 version = "0.1.0"
 source = { editable = "apps/video-transcript" }
@@ -2262,42 +2259,6 @@ requires-dist = [
     { name = "youtube-transcript-api", specifier = "==1.2.6" },
 ]
 provides-extras = ["kafka", "postgres", "punctuation"]
-
-[[package]]
-name = "trellis-word-topics"
-version = "0.1.0"
-source = { editable = "apps/word-topics" }
-dependencies = [
-    { name = "trellis-core" },
-    { name = "trellis-events" },
-    { name = "trellis-sdk" },
-]
-
-[package.optional-dependencies]
-kafka = [
-    { name = "trellis-events", extra = ["kafka"] },
-]
-model = [
-    { name = "sentence-transformers" },
-    { name = "torch", version = "2.16.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'linux'" },
-    { name = "torch", version = "2.16.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform == 'linux'" },
-]
-postgres = [
-    { name = "trellis-events", extra = ["postgres"] },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "sentence-transformers", marker = "extra == 'model'", specifier = ">=5,<7" },
-    { name = "torch", marker = "sys_platform == 'linux' and extra == 'model'", specifier = ">=2.8,<3", index = "https://download.pytorch.org/whl/cpu" },
-    { name = "torch", marker = "sys_platform != 'linux' and extra == 'model'", specifier = ">=2.8,<3" },
-    { name = "trellis-core", editable = "packages/trellis-core" },
-    { name = "trellis-events", editable = "packages/trellis-events" },
-    { name = "trellis-events", extras = ["kafka"], marker = "extra == 'kafka'", editable = "packages/trellis-events" },
-    { name = "trellis-events", extras = ["postgres"], marker = "extra == 'postgres'", editable = "packages/trellis-events" },
-    { name = "trellis-sdk", editable = "packages/trellis-sdk" },
-]
-provides-extras = ["kafka", "postgres", "model"]
 
 [[package]]
 name = "truststore"

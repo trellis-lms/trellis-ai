@@ -165,6 +165,9 @@ shutdown. A worker supplies only the parts:
 
 `consumer_name` is the inbox key and the Kafka group id. Renaming it reprocesses the whole topic.
 
+Handlers that share something costly in memory live in one worker as a `SharedWorkerDefinition`
+(`apps/embedding`): one process and health endpoint, one source, DLQ and thread per consumer name.
+
 Step by step, against the real `notification-stats` worker: `.agent-skills/new-worker/SKILL.md`.
 
 ## RAG

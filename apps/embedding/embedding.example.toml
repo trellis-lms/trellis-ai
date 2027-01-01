@@ -1,0 +1,50 @@
+# Example config for `trellis worker run embedding --config embedding.example.toml`.
+# One process runs two consumers around one embedding model: `word-topics` (review.word-saved) and
+# `video-public-sort` (video.public.sort-requested and .availability-requested). Their names are
+# their inbox keys and Kafka group ids. The [pipeline] and [transport] sections apply to each of them,
+# except `consumer_name`, which each brings itself; `topics` and `group_id` cannot be set.
+# Containers usually need no file: without --config the same settings come from
+# TRELLIS_EVENTS_TRANSPORT, TRELLIS_KAFKA_BOOTSTRAP_SERVERS, TRELLIS_DATABASE_URL, TRELLIS_HEALTH_*,
+# and the backend credentials from TRELLIS_API_URL, TRELLIS_API_INTERNAL_KEY and one user each:
+# TRELLIS_WORD_TOPICS_DELEGATED_USER_ID (permission `review-topic:record`, role word-topic-worker) and
+# TRELLIS_VIDEO_PUBLIC_SORT_DELEGATED_USER_ID (`public-video:classify`, role video-sort-worker). An
+# unset one falls back to TRELLIS_API_DELEGATED_USER_ID. No Authorization header is sent.
+# ${VAR} is expanded from the environment; an unset variable stops the worker with exit 78.
+
+[pipeline]
+consumer_name = "embedding"  # replaced by each consumer's own name
+failure_mode = "CONTINUE"
+concurrency = 1  # events in flight per consumer
+
+[pipeline.retry]
+# An event whose attempts run out goes to the DLQ: a word stays without a topic, and a video of
+# unknown availability stays unlisted until the event is replayed.
+base_delay_ms = 2000
+max_delay_ms = 60000
+max_attempts = 4
+
+[transport]
+type = "kafka"
+bootstrap_servers = "${TRELLIS_KAFKA_BOOTSTRAP_SERVERS}"
+
+# Needs the `model` extra. The model (about 1.2 GB) is downloaded on first start into HF_HOME: keep
+# that folder between restarts.
+[worker]
+# model = "Qwen/Qwen3-Embedding-0.6B"
+# model_revision = "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3"
+# Words: smallest lead of the first topic over the second; below it the word gets no topic.
+# not_clear_margin = 0.07
+# Videos: smallest lead of the first answer over the second; below it the video gets no such group.
+# kind_margin = 0.11
+# topic_margin = 0.1
+# Asked about videos whose availability is unknown. "apify" pays with the Apify account connected on
+# the admin page "Caption sources", about 0.001 USD a video (two more runs for a private or removed
+# one). Each run counts against the backend's AVAILABILITY daily cap (0.05 USD unless an admin changes
+# it); with the cap used up or no account connected the check is put off to the next day.
+# sources = ["apify"]
+
+[health]
+enabled = true
+host = "127.0.0.1"
+port = 9465
+shutdown_grace_s = 0
