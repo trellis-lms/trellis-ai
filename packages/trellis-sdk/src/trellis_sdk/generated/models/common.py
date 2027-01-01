@@ -928,6 +928,8 @@ class ProblemCode(StrEnum):
     VIDEO_TRANSLATION_NOT_FOUND = "VIDEO_TRANSLATION_NOT_FOUND"
     VIDEO_TRANSLATION_PLATFORM_LIMIT = "VIDEO_TRANSLATION_PLATFORM_LIMIT"
     VIDEO_TRANSLATION_REQUEST_NOT_FOUND = "VIDEO_TRANSLATION_REQUEST_NOT_FOUND"
+    VIDEO_TRANSLATION_SERVER_OFF = "VIDEO_TRANSLATION_SERVER_OFF"
+    VIDEO_TRANSLATION_SHARING_OFF = "VIDEO_TRANSLATION_SHARING_OFF"
     VIDEO_TRANSLATION_TOO_LONG = "VIDEO_TRANSLATION_TOO_LONG"
 
 
@@ -998,6 +1000,13 @@ class ReadingsView(BaseModel):
     kana: str | None = None
     pinyin: str | None = None
     zhuyin: str | None = None
+
+
+class Mark(StrEnum):
+    RIGHT = "RIGHT"
+    PARTLY = "PARTLY"
+    WRONG = "WRONG"
+    WAITING = "WAITING"
 
 
 class PartOfSpeech(StrEnum):
@@ -1082,6 +1091,27 @@ class StatementValue(BaseModel):
     )
     statement_id: Annotated[str | None, Field(alias="statementId")] = None
     value: bool | None = None
+
+
+class OnDevice(StrEnum):
+    ON_DEVICE_THEN_SERVER = "ON_DEVICE_THEN_SERVER"
+    ON_DEVICE_ONLY = "ON_DEVICE_ONLY"
+    SERVER_ONLY = "SERVER_ONLY"
+
+
+class OtherBrowsers(StrEnum):
+    SERVER = "SERVER"
+    OFF = "OFF"
+
+
+class TranslationRouting(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    on_device: Annotated[OnDevice, Field(alias="onDevice")]
+    other_browsers: Annotated[OtherBrowsers, Field(alias="otherBrowsers")]
+    share_browser_translations: Annotated[bool, Field(alias="shareBrowserTranslations")]
 
 
 class Violation(BaseModel):
@@ -1345,6 +1375,7 @@ class ResultQuestionView(BaseModel):
     content: QuestionContent
     explanation: str | None = None
     feedback: str | None = None
+    mark: Mark | None = None
     max_points: Annotated[float, Field(alias="maxPoints")]
     points: float | None = None
     prompt: str

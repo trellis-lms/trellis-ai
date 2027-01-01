@@ -48,10 +48,15 @@ class ProviderQuotaError(ProviderUnavailableError):
     limit = ProviderLimit.RATE_LIMIT
 
 
+class ProviderCapReachedError(ProviderUnavailableError):
+    """This month's character limit would be passed, so nothing was sent: the next provider is asked."""
+
+
 class Rejection(StrEnum):
     KEY_REFUSED = "KEY_REFUSED"
     NO_CREDIT = "NO_CREDIT"
     UNKNOWN_MODEL = "UNKNOWN_MODEL"
+    UNSUPPORTED_REQUEST = "UNSUPPORTED_REQUEST"
 
 
 class ProviderRejectedError(TranslationRefusedError):

@@ -7,11 +7,13 @@ WORKER_NAME: Final = "video-translation"
 
 
 class LlmProvider(StrEnum):
-    """The LLM vendors the worker can translate with; the value is the name used in config."""
+    """The services the worker can translate with: LLM vendors, and Google Cloud Translation, which
+    is billed by the character. The value is the name used in config."""
 
     GEMINI = "gemini"
     ANTHROPIC = "anthropic"
     OPENAI = "openai"
+    GOOGLE_TRANSLATE = "google_translate"
 
 
 # Cheapest first: Gemini's free tier makes it the natural default, and the others are fallbacks for
@@ -23,6 +25,22 @@ DEFAULT_PROVIDER_ORDER: Final = (LlmProvider.GEMINI, LlmProvider.ANTHROPIC, LlmP
 DEFAULT_GEMINI_MODEL: Final = "gemini-3.5-flash-lite"
 DEFAULT_ANTHROPIC_MODEL: Final = "claude-haiku-5-5"
 DEFAULT_OPENAI_MODEL: Final = "gpt-6-luna"
+DEFAULT_GOOGLE_TRANSLATE_MODEL: Final = "nmt"
+GOOGLE_TRANSLATE_URL: Final = "https://translation.googleapis.com/language/translate/v2"
+# What one request to Cloud Translation v2 takes.
+GOOGLE_MAX_LINES_PER_REQUEST: Final = 128
+GOOGLE_MAX_CHARS_PER_REQUEST: Final = 30_000
+# Google answers 403 to a key that is over its rate, not only to one it does not accept.
+GOOGLE_LIMIT_MARKERS: Final = (
+    "rateLimitExceeded",
+    "userRateLimitExceeded",
+    "dailyLimitExceeded",
+    "quotaExceeded",
+    "RATE_LIMIT_EXCEEDED",
+)
+GOOGLE_NO_BILLING_MARKERS: Final = ("BILLING_DISABLED", "billingNotEnabled")
+GOOGLE_KEY_REFUSED_MARKERS: Final = ("API_KEY_INVALID", "API key not valid")
+GOOGLE_BAD_REQUEST_STATUS: Final = 400
 # Models of this family answer function calls and structured output on Chat Completions cheapest with
 # reasoning off; by default they reason, and bill it as output.
 OPENAI_REASONING_OFF_PREFIX: Final = "gpt-6"

@@ -16,6 +16,7 @@ from trellis_sdk.generated.resources.translation_provider import TranslationProv
 from trellis_video_transcript.translation.config import VideoTranslationConfig
 from trellis_video_transcript.translation.constants import LlmProvider
 from trellis_video_transcript.translation.errors import (
+    ProviderCapReachedError,
     ProviderLimit,
     ProviderQuotaError,
     ProviderRejectedError,
@@ -33,6 +34,7 @@ from trellis_video_transcript.translation.model import (
     TranslatedBatch,
     TranslationFailureCode,
 )
+from trellis_video_transcript.translation.provider import ProviderTranslator
 from trellis_video_transcript.translation.providers import BackendTranslators
 from trellis_video_transcript.translation.translate import translate_lines
 
@@ -106,6 +108,16 @@ def test_a_refusing_provider_is_asked_once_in_a_job() -> None:
     _run(_failover(refused, working))
 
     assert (refused.calls, working.calls) == (1, 2)
+
+
+def test_a_reached_character_limit_moves_on_at_once_without_cooling_the_provider() -> None:
+    capped = _Scripted(LlmProvider.GOOGLE_TRANSLATE, ProviderCapReachedError("limit"))
+    working = _Scripted(LlmProvider.OPENAI)
+    translator = _failover(capped, working)
+
+    _run(translator)
+
+    assert (capped.calls, working.calls) == (2, 1)
 
 
 def test_refused_keys_everywhere_report_the_server_as_not_configured() -> None:
@@ -226,7 +238,7 @@ def _job_translators(
     job = _backend(resource).for_job()
     assert isinstance(job, FailoverTranslator)
     # The providers are swapped for scripted ones; what is reported about them is the real code.
-    job._translators = cast("list[PydanticAiTranslator]", list(scripted))
+    job._translators = cast("list[ProviderTranslator]", list(scripted))
     job._sleep = lambda _: None
     return job
 

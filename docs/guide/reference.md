@@ -138,3 +138,17 @@ One module per command group in `trellis_cli/commands/` (`config`, `events`, `ra
 with `emit(state, data, text)` (so `--format json` works), writes banners with `announce()`
 (stderr), and offers `--dry-run` if it has side effects. Raise `TrellisError` subclasses for
 expected failures: `main()` maps them to exit codes.
+
+### Google Cloud Translation and its character limit
+
+An administrator may add a Cloud Translation key beside the LLM keys; it has no local form. It is
+billed by the character, so the backend keeps a monthly limit per provider and the worker asks for
+it before every request:
+
+- A month is Google's billing month, the calendar month in America/Los_Angeles.
+- Characters are counted in UTF-16 code units of every string sent, whitespace included.
+- The worker books them under a new key (`character-reservations`), then sends. A request that was
+  sent, or may have been (an error answer, a timeout, a lost connection), is settled as spent. Only
+  one that surely never left (the connection was refused, the name did not resolve) is released.
+- Booking a key, settling it or releasing it twice changes nothing; a booking nobody closes stays
+  counted. A refused booking sends the batch to the next provider.

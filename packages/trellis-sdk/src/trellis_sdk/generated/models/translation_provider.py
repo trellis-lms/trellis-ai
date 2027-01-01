@@ -9,11 +9,33 @@ from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
+from trellis_sdk.generated.models.common import TranslationRouting
+
+
+class PreviewTranslationRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    model: Annotated[str | None, Field(max_length=100, min_length=0)] = None
+    source_language: Annotated[str, Field(alias="sourceLanguage", max_length=35, min_length=0)]
+    target_language: Annotated[str, Field(alias="targetLanguage", max_length=35, min_length=0)]
+    text: Annotated[str, Field(max_length=4000, min_length=0)]
+
+
+class ReleaseTranslationCharactersRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    key: str
+
 
 class Provider4(StrEnum):
     GEMINI = "GEMINI"
     ANTHROPIC = "ANTHROPIC"
     OPENAI = "OPENAI"
+    GOOGLE_TRANSLATE = "GOOGLE_TRANSLATE"
 
 
 class ReportTranslationKeyAnsweredRequest(BaseModel):
@@ -60,11 +82,30 @@ class ReportTranslationTokensRequest(BaseModel):
     provider: Provider4
 
 
+class ReserveTranslationCharactersRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    characters: Annotated[int, Field(le=30000)]
+    key: Annotated[str, Field(pattern="[A-Za-z0-9-]{8,64}")]
+    provider: Provider4
+
+
 class SaveTranslationKeyRequest(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
         populate_by_name=True,
     )
+    key: str
+
+
+class SettleTranslationCharactersRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    characters: Annotated[int, Field(le=30000)]
     key: str
 
 
@@ -76,12 +117,43 @@ class TestTranslationProviderRequest(BaseModel):
     model: str | None = None
 
 
+class TranslationBookingClosedView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    applied: bool
+
+
+class Outcome6(StrEnum):
+    OK = "OK"
+    KEY_REFUSED = "KEY_REFUSED"
+    QUOTA_EXHAUSTED = "QUOTA_EXHAUSTED"
+    MODEL_UNKNOWN = "MODEL_UNKNOWN"
+    UNREACHABLE = "UNREACHABLE"
+    FAILED = "FAILED"
+    CAP_REACHED = "CAP_REACHED"
+
+
+class TranslationPreviewView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    characters: int
+    lines: list[str]
+    millis: int
+    outcome: Outcome6
+
+
 class Kind22(StrEnum):
     ENABLED = "ENABLED"
     DISABLED = "DISABLED"
     MOVED = "MOVED"
     MODEL = "MODEL"
     LIMITS = "LIMITS"
+    CHARACTER_LIMIT = "CHARACTER_LIMIT"
+    ROUTING = "ROUTING"
     KEY_SAVED = "KEY_SAVED"
     KEY_REMOVED = "KEY_REMOVED"
 
@@ -102,16 +174,8 @@ class TranslationProviderItem(BaseModel):
     )
     enabled: bool
     model: str
+    monthly_char_limit: Annotated[int | None, Field(alias="monthlyCharLimit")] = None
     provider: Provider4
-
-
-class Outcome6(StrEnum):
-    OK = "OK"
-    KEY_REFUSED = "KEY_REFUSED"
-    QUOTA_EXHAUSTED = "QUOTA_EXHAUSTED"
-    MODEL_UNKNOWN = "MODEL_UNKNOWN"
-    UNREACHABLE = "UNREACHABLE"
-    FAILED = "FAILED"
 
 
 class TranslationProviderTestView(BaseModel):
@@ -127,6 +191,9 @@ class TranslationProviderView(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
+    cap_reached: Annotated[bool, Field(alias="capReached")]
+    characters_reserved: Annotated[int, Field(alias="charactersReserved")]
+    characters_this_month: Annotated[int, Field(alias="charactersThisMonth")]
     default_model: Annotated[str, Field(alias="defaultModel")]
     enabled: bool
     input_tokens_today: Annotated[int, Field(alias="inputTokensToday")]
@@ -134,11 +201,62 @@ class TranslationProviderView(BaseModel):
     limit: Limit | None = None
     limited_at: Annotated[AwareDatetime | None, Field(alias="limitedAt")] = None
     model: str
+    monthly_char_limit: Annotated[int | None, Field(alias="monthlyCharLimit")] = None
     output_tokens_today: Annotated[int, Field(alias="outputTokensToday")]
     provider: Provider4
     rejected: bool
     saved_at: Annotated[AwareDatetime | None, Field(alias="savedAt")] = None
     saved_by: Annotated[str | None, Field(alias="savedBy")] = None
+
+
+class TranslationReservationView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    granted: bool
+
+
+class Provider13(StrEnum):
+    GEMINI = "GEMINI"
+    ANTHROPIC = "ANTHROPIC"
+    OPENAI = "OPENAI"
+    GOOGLE_TRANSLATE = "GOOGLE_TRANSLATE"
+
+
+class WorkerTranslationProviderView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    key: str
+    limited: bool
+    model: str
+    provider: Provider13
+    revision: str
+
+
+class SaveTranslationProvidersRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    daily_requests_per_user: Annotated[int | None, Field(alias="dailyRequestsPerUser")] = None
+    daily_requests_total: Annotated[int | None, Field(alias="dailyRequestsTotal")] = None
+    max_transcript_chars: Annotated[int | None, Field(alias="maxTranscriptChars")] = None
+    providers: Annotated[list[TranslationProviderItem], Field(max_length=20, min_length=0)]
+    routing: TranslationRouting | None = None
+
+
+class TranslationProviderChangeSetView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    at: AwareDatetime
+    author: str | None = None
+    changes: list[TranslationProviderChangeView]
+    id: str
 
 
 class TranslationProvidersView(BaseModel):
@@ -152,47 +270,8 @@ class TranslationProvidersView(BaseModel):
     max_transcript_chars: Annotated[int, Field(alias="maxTranscriptChars")]
     providers: list[TranslationProviderView]
     requests_today: Annotated[int, Field(alias="requestsToday")]
+    routing: TranslationRouting
     version: int
-
-
-class Provider12(StrEnum):
-    GEMINI = "GEMINI"
-    ANTHROPIC = "ANTHROPIC"
-    OPENAI = "OPENAI"
-
-
-class WorkerTranslationProviderView(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    key: str
-    limited: bool
-    model: str
-    provider: Provider12
-    revision: str
-
-
-class SaveTranslationProvidersRequest(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    daily_requests_per_user: Annotated[int | None, Field(alias="dailyRequestsPerUser")] = None
-    daily_requests_total: Annotated[int | None, Field(alias="dailyRequestsTotal")] = None
-    max_transcript_chars: Annotated[int | None, Field(alias="maxTranscriptChars")] = None
-    providers: Annotated[list[TranslationProviderItem], Field(max_length=20, min_length=0)]
-
-
-class TranslationProviderChangeSetView(BaseModel):
-    model_config = ConfigDict(
-        extra="ignore",
-        populate_by_name=True,
-    )
-    at: AwareDatetime
-    author: str | None = None
-    changes: list[TranslationProviderChangeView]
-    id: str
 
 
 class TranslationProviderChangePage(BaseModel):
