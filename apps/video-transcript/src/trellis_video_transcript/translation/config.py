@@ -13,6 +13,7 @@ from trellis_video_transcript.translation.constants import (
     DEFAULT_CALLS_PER_PROVIDER,
     DEFAULT_CONCURRENT_BATCHES,
     DEFAULT_GEMINI_MODEL,
+    DEFAULT_GOOGLE_TRANSLATE_MODEL,
     DEFAULT_JOB_TIMEOUT_S,
     DEFAULT_MAX_OUTPUT_TOKENS,
     DEFAULT_OPENAI_MODEL,
@@ -68,3 +69,5 @@ class VideoTranslationConfig(ConfigModel):
                 return self.anthropic_model
             case LlmProvider.OPENAI:
                 return self.openai_model
+            case LlmProvider.GOOGLE_TRANSLATE:
+                return DEFAULT_GOOGLE_TRANSLATE_MODEL

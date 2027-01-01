@@ -44,6 +44,7 @@ from trellis_video_transcript.translation.constants import (
     NO_CREDIT_STATUS,
     OPENAI_REASONING_OFF_PREFIX,
     OUTPUT_RETRIES,
+    OVERLOADED_STATUS_CODES,
     RATE_LIMIT_STATUS,
     RETRY_DELAYS_S,
     RETRY_JITTER,
@@ -55,6 +56,8 @@ from trellis_video_transcript.translation.constants import (
 )
 from trellis_video_transcript.translation.deadline import Deadline
 from trellis_video_transcript.translation.errors import (
+    ProviderCapReachedError,
+    ProviderLimit,
     ProviderQuotaError,
     ProviderRejectedError,
     ProviderUnavailableError,
@@ -73,6 +76,7 @@ from trellis_video_transcript.translation.prompt import (
     WORDS_SYSTEM_PROMPT,
     build_prompt,
 )
+from trellis_video_transcript.translation.provider import ProviderTranslator
 from trellis_video_transcript.translation.runtime import run_on_provider_loop
 
 _log = get_logger(__name__)
@@ -124,6 +128,9 @@ def build_model(
         case LlmProvider.ANTHROPIC:
             client = anthropic.AsyncAnthropic(api_key=key, timeout=timeout_s, max_retries=0)
             return AnthropicModel(model_name, provider=AnthropicProvider(anthropic_client=client))
+        case LlmProvider.GOOGLE_TRANSLATE:
+            # Only the backend can keep its character limit, so it has no local form.
+            raise ValueError("Google Cloud Translation is not an LLM")
         case LlmProvider.OPENAI:
             openai_client = openai.AsyncOpenAI(api_key=key, timeout=timeout_s, max_retries=0)
             return OpenAIChatModel(model_name, provider=OpenAIProvider(openai_client=openai_client))
@@ -272,7 +279,11 @@ def _classify(exc: ModelHTTPError) -> Exception:
     if status == UNKNOWN_MODEL_STATUS or any(marker in body for marker in UNKNOWN_MODEL_MARKERS):
         return ProviderRejectedError(Rejection.UNKNOWN_MODEL, reason)
     if status >= SERVER_ERROR_STATUS_FLOOR:
-        return ProviderUnavailableError(reason, retry_after_s=_retry_after_s(exc))
+        return ProviderUnavailableError(
+            reason,
+            retry_after_s=_retry_after_s(exc),
+            limit=ProviderLimit.OVERLOADED if status in OVERLOADED_STATUS_CODES else None,
+        )
     return TranslationRefusedError(TranslationFailureCode.UPSTREAM_ERROR, reason)
 
 
@@ -295,7 +306,7 @@ class FailoverTranslator:
 
     def __init__(
         self,
-        translators: Sequence[PydanticAiTranslator],
+        translators: Sequence[ProviderTranslator],
         *,
         call_timeout_s: float = DEFAULT_CALL_TIMEOUT_S,
         pool: ProviderPool | None = None,
@@ -326,6 +337,12 @@ class FailoverTranslator:
 
     def key_refused(self, provider: LlmProvider) -> None:
         """A provider refused its key."""
+
+    def provider_limited(self, provider: LlmProvider, limit: ProviderLimit) -> None:
+        """A provider did not answer for a reason the admin should see."""
+
+    def provider_answered(self, provider: LlmProvider) -> None:
+        """A provider translated a batch."""
 
     def finish(self) -> None:
         """The job is over."""
@@ -362,6 +379,8 @@ class FailoverTranslator:
                     break
                 except ProviderUnavailableError as down:
                     failed = down
+                    if down.limit is not None:
+                        self.provider_limited(translator.provider, down.limit)
                     _log.warning(
                         "provider did not answer a batch",
                         provider=translator.provider.value,
@@ -370,8 +389,8 @@ class FailoverTranslator:
                     )
                     if isinstance(down, ProviderQuotaError):
                         self.throttled = True
-                        if not is_last:
-                            break
+                    if _moves_on_at_once(down, is_last=is_last):
+                        break
                     delay_s = _delay_s(tried, down) if tried < len(RETRY_DELAYS_S) else math.inf
                     if self._clock() + delay_s >= share_ends:
                         self._pool.cool_down(translator.provider)
@@ -379,6 +398,7 @@ class FailoverTranslator:
                 else:
                     if self._deadline is not None:
                         self._deadline.progressed()
+                    self.provider_answered(translator.provider)
                     return translated
                 finally:
                     self._pool.release(translator.provider)
@@ -418,7 +438,7 @@ class FailoverTranslator:
     def _timeout_until(self, ends: float) -> float:
         return max(MIN_CALL_TIMEOUT_S, min(self._call_timeout_s, ends - self._clock()))
 
-    def _leave_out(self, translator: PydanticAiTranslator, rejection: Rejection) -> None:
+    def _leave_out(self, translator: ProviderTranslator, rejection: Rejection) -> None:
         with self._lock:
             if translator not in self._translators:
                 return
@@ -432,6 +452,15 @@ class FailoverTranslator:
         )
         if rejection is Rejection.KEY_REFUSED:
             self.key_refused(translator.provider)
+        elif rejection is Rejection.NO_CREDIT:
+            self.provider_limited(translator.provider, ProviderLimit.NO_CREDIT)
+
+
+def _moves_on_at_once(failure: ProviderUnavailableError, *, is_last: bool) -> bool:
+    # Past a character limit there is nothing to wait for; a smaller batch may still fit later.
+    if isinstance(failure, ProviderCapReachedError):
+        return True
+    return isinstance(failure, ProviderQuotaError) and not is_last
 
 
 def _delay_s(tried: int, failure: ProviderUnavailableError) -> float:

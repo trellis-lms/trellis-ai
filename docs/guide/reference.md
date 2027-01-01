@@ -21,7 +21,7 @@ value counts as unset; all are masked in logs):
 
 | Variable | Meaning |
 | --- | --- |
-| `TRELLIS_GEMINI_API_KEY` / `TRELLIS_ANTHROPIC_API_KEY` / `TRELLIS_OPENAI_API_KEY` | `video-translation` with `[worker] control = "local"` only (a dry run). Deployed, the worker asks the backend at every job for the providers, order, models and keys an administrator saved, so no variable is set. The next provider is asked on a rate or quota limit, a refused key, no credit or an unknown model; a refused key is reported back. No usable provider: the request reports `NOT_CONFIGURED`. Tokens used are reported per provider. A retry reuses the batches this process already translated. `[worker] word_meanings` (default on, see `video-translation.example.toml`) also reports the meanings of words worth learning; `false` sends the translated lines only. |
+| `TRELLIS_GEMINI_API_KEY` / `TRELLIS_ANTHROPIC_API_KEY` / `TRELLIS_OPENAI_API_KEY` | `video-translation` with `[worker] control = "local"` only (a dry run). Deployed, the worker asks the backend at every job for the providers, order, models and keys an administrator saved, so no variable is set. The next provider is asked on a rate or quota limit, a refused key, no credit or an unknown model; a refused key is reported back. A rate or quota limit, an empty balance or an overloaded service (503/529) is reported with its reason, and an answer from that provider clears it, so the admin page shows why it is not answering. No usable provider: the request reports `NOT_CONFIGURED`. Tokens used are reported per provider. A retry reuses the batches this process already translated. `[worker] word_meanings` (default on, see `video-translation.example.toml`) also reports the meanings of words worth learning; `false` sends the translated lines only. |
 | `TRELLIS_SUPADATA_API_KEY` / `TRELLIS_APIFY_TOKEN` | Keys for a local dry run of the video-transcript worker (`[worker] control = "local"`) only. A deployed worker ignores them and uses the keys saved on the admin page. |
 
 The video-transcript worker takes its caption sources from the backend's admin page "Caption
@@ -138,3 +138,17 @@ One module per command group in `trellis_cli/commands/` (`config`, `events`, `ra
 with `emit(state, data, text)` (so `--format json` works), writes banners with `announce()`
 (stderr), and offers `--dry-run` if it has side effects. Raise `TrellisError` subclasses for
 expected failures: `main()` maps them to exit codes.
+
+### Google Cloud Translation and its character limit
+
+An administrator may add a Cloud Translation key beside the LLM keys; it has no local form. It is
+billed by the character, so the backend keeps a monthly limit per provider and the worker asks for
+it before every request:
+
+- A month is Google's billing month, the calendar month in America/Los_Angeles.
+- Characters are counted in UTF-16 code units of every string sent, whitespace included.
+- The worker books them under a new key (`character-reservations`), then sends. A request that was
+  sent, or may have been (an error answer, a timeout, a lost connection), is settled as spent. Only
+  one that surely never left (the connection was refused, the name did not resolve) is released.
+- Booking a key, settling it or releasing it twice changes nothing; a booking nobody closes stays
+  counted. A refused booking sends the batch to the next provider.

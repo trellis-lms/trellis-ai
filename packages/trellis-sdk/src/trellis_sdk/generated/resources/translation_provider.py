@@ -10,14 +10,23 @@ from pydantic import TypeAdapter
 from trellis_sdk.generated.endpoints.http_names import HeaderName, HttpMethod, QueryParam
 from trellis_sdk.generated.endpoints.paths import TranslationProviderPaths
 from trellis_sdk.generated.models.translation_provider import (
+    PreviewTranslationRequest,
+    ReleaseTranslationCharactersRequest,
+    ReportTranslationKeyAnsweredRequest,
+    ReportTranslationKeyLimitedRequest,
     ReportTranslationKeyRefusedRequest,
     ReportTranslationTokensRequest,
+    ReserveTranslationCharactersRequest,
     SaveTranslationKeyRequest,
     SaveTranslationProvidersRequest,
+    SettleTranslationCharactersRequest,
     TestTranslationProviderRequest,
+    TranslationBookingClosedView,
+    TranslationPreviewView,
     TranslationProviderChangePage,
     TranslationProvidersView,
     TranslationProviderTestView,
+    TranslationReservationView,
     WorkerTranslationProviderView,
 )
 from trellis_sdk.http import TrellisHttpClient
@@ -54,6 +63,14 @@ class TranslationProviderResource:
         )
         return TranslationProvidersView.model_validate_json(response.content)
 
+    def report_translation_key_answered(self, body: ReportTranslationKeyAnsweredRequest) -> None:
+        """``PUT /api/translation-providers/answering-keys``."""
+        self._http.request(
+            HttpMethod.PUT,
+            TranslationProviderPaths.REPORT_TRANSLATION_KEY_ANSWERED,
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+
     def list_translation_provider_changes(
         self, *, first: int | None = None, after: str | None = None
     ) -> TranslationProviderChangePage:
@@ -69,6 +86,47 @@ class TranslationProviderResource:
             params=params,
         )
         return TranslationProviderChangePage.model_validate_json(response.content)
+
+    def release_translation_characters(
+        self, body: ReleaseTranslationCharactersRequest
+    ) -> TranslationBookingClosedView:
+        """``POST /api/translation-providers/character-releases``."""
+        response = self._http.request(
+            HttpMethod.POST,
+            TranslationProviderPaths.RELEASE_TRANSLATION_CHARACTERS,
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return TranslationBookingClosedView.model_validate_json(response.content)
+
+    def reserve_translation_characters(
+        self, body: ReserveTranslationCharactersRequest
+    ) -> TranslationReservationView:
+        """``POST /api/translation-providers/character-reservations``."""
+        response = self._http.request(
+            HttpMethod.POST,
+            TranslationProviderPaths.RESERVE_TRANSLATION_CHARACTERS,
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return TranslationReservationView.model_validate_json(response.content)
+
+    def settle_translation_characters(
+        self, body: SettleTranslationCharactersRequest
+    ) -> TranslationBookingClosedView:
+        """``POST /api/translation-providers/character-settlements``."""
+        response = self._http.request(
+            HttpMethod.POST,
+            TranslationProviderPaths.SETTLE_TRANSLATION_CHARACTERS,
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return TranslationBookingClosedView.model_validate_json(response.content)
+
+    def report_translation_key_limited(self, body: ReportTranslationKeyLimitedRequest) -> None:
+        """``PUT /api/translation-providers/limited-keys``."""
+        self._http.request(
+            HttpMethod.PUT,
+            TranslationProviderPaths.REPORT_TRANSLATION_KEY_LIMITED,
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
 
     def report_translation_key_refused(self, body: ReportTranslationKeyRefusedRequest) -> None:
         """``PUT /api/translation-providers/rejected-keys``."""
@@ -94,7 +152,9 @@ class TranslationProviderResource:
         return _READ_TRANSLATION_PROVIDER_KEYS_RESPONSE.validate_json(response.content)
 
     def save_translation_key(
-        self, provider: Literal["GEMINI", "ANTHROPIC", "OPENAI"], body: SaveTranslationKeyRequest
+        self,
+        provider: Literal["GEMINI", "ANTHROPIC", "OPENAI", "GOOGLE_TRANSLATE"],
+        body: SaveTranslationKeyRequest,
     ) -> TranslationProvidersView:
         """``PUT /api/translation-providers/{provider}/key``."""
         response = self._http.request(
@@ -107,7 +167,7 @@ class TranslationProviderResource:
         return TranslationProvidersView.model_validate_json(response.content)
 
     def remove_translation_key(
-        self, provider: Literal["GEMINI", "ANTHROPIC", "OPENAI"]
+        self, provider: Literal["GEMINI", "ANTHROPIC", "OPENAI", "GOOGLE_TRANSLATE"]
     ) -> TranslationProvidersView:
         """``DELETE /api/translation-providers/{provider}/key``."""
         response = self._http.request(
@@ -118,9 +178,24 @@ class TranslationProviderResource:
         )
         return TranslationProvidersView.model_validate_json(response.content)
 
+    def preview_translation(
+        self,
+        provider: Literal["GEMINI", "ANTHROPIC", "OPENAI", "GOOGLE_TRANSLATE"],
+        body: PreviewTranslationRequest,
+    ) -> TranslationPreviewView:
+        """``POST /api/translation-providers/{provider}/preview``."""
+        response = self._http.request(
+            HttpMethod.POST,
+            TranslationProviderPaths.PREVIEW_TRANSLATION.format(
+                provider=quote(str(provider), safe="")
+            ),
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+        return TranslationPreviewView.model_validate_json(response.content)
+
     def test_translation_provider(
         self,
-        provider: Literal["GEMINI", "ANTHROPIC", "OPENAI"],
+        provider: Literal["GEMINI", "ANTHROPIC", "OPENAI", "GOOGLE_TRANSLATE"],
         body: TestTranslationProviderRequest,
     ) -> TranslationProviderTestView:
         """``POST /api/translation-providers/{provider}/test``."""

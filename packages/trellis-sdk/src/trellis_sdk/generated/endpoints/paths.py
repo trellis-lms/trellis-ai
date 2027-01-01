@@ -529,12 +529,18 @@ class TranslationProviderPaths:
 
     GET_TRANSLATION_PROVIDERS: Final = "/api/translation-providers"
     SAVE_TRANSLATION_PROVIDERS: Final = "/api/translation-providers"
+    REPORT_TRANSLATION_KEY_ANSWERED: Final = "/api/translation-providers/answering-keys"
     LIST_TRANSLATION_PROVIDER_CHANGES: Final = "/api/translation-providers/changes"
+    RELEASE_TRANSLATION_CHARACTERS: Final = "/api/translation-providers/character-releases"
+    RESERVE_TRANSLATION_CHARACTERS: Final = "/api/translation-providers/character-reservations"
+    SETTLE_TRANSLATION_CHARACTERS: Final = "/api/translation-providers/character-settlements"
+    REPORT_TRANSLATION_KEY_LIMITED: Final = "/api/translation-providers/limited-keys"
     REPORT_TRANSLATION_KEY_REFUSED: Final = "/api/translation-providers/rejected-keys"
     REPORT_TRANSLATION_TOKENS: Final = "/api/translation-providers/token-usage"
     READ_TRANSLATION_PROVIDER_KEYS: Final = "/api/translation-providers/worker"
     SAVE_TRANSLATION_KEY: Final = "/api/translation-providers/{provider}/key"
     REMOVE_TRANSLATION_KEY: Final = "/api/translation-providers/{provider}/key"
+    PREVIEW_TRANSLATION: Final = "/api/translation-providers/{provider}/preview"
     TEST_TRANSLATION_PROVIDER: Final = "/api/translation-providers/{provider}/test"
 
 
