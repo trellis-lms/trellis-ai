@@ -65,16 +65,23 @@ back their readings with the backend user's `video-transcript:record` permission
 inside the worker: no text goes to an outside service. Its image carries the Japanese dictionary
 (build with `WORKER_PACKAGE=trellis-transcript-readings`, `WORKER_NAME=transcript-readings`).
 
-The word-topics worker sorts a saved word with an embedding model that runs inside the worker on CPU:
-no text goes to an outside service. It reports with the backend user's `review-topic:record`
-permission. Install the model runtime with the `model` extra (build with
-`WORKER_PACKAGE=trellis-word-topics`, `WORKER_NAME=word-topics`, `WORKER_EXTRAS="kafka postgres model"`).
-The model (about 1.2 GB) is downloaded on first start: set `HF_HOME` to a folder that survives
-restarts, such as `/app/state/hf` in the image.
+The embedding worker runs two consumers in one process around one copy of an embedding model, which
+runs inside the worker on CPU: no text goes to an outside service. Build it with
+`WORKER_PACKAGE=trellis-embedding`, `WORKER_NAME=embedding`,
+`WORKER_EXTRAS="kafka postgres model"`. The model (about 1.2 GB) is downloaded on first start: set
+`HF_HOME` to a folder that survives restarts, such as `/app/state/hf` in the image.
 
-The video-public-sort worker sorts a public video with the same kind of model, also inside the
-worker (build with `WORKER_PACKAGE=trellis-video-public-sort`, `WORKER_NAME=video-public-sort`,
-`WORKER_EXTRAS="kafka postgres model"`). It reports with the backend user's
+The two consumers, `word-topics` and `video-public-sort`, are their inbox keys and Kafka group ids.
+Each has its own source, retries, DLQ, metrics and thread, and handles one event at a time; the model
+serves them in the order they ask, so the backlog of one does not hold up the other. Readiness needs
+both, and a consumer that fails stops the process, to be restarted whole. Each acts as its own backend
+user: `TRELLIS_WORD_TOPICS_DELEGATED_USER_ID` and `TRELLIS_VIDEO_PUBLIC_SORT_DELEGATED_USER_ID` (an
+unset one falls back to `TRELLIS_API_DELEGATED_USER_ID`).
+
+The word-topics consumer sorts a saved word and reports with its user's `review-topic:record`
+permission.
+
+The video-public-sort consumer sorts a public video. It reports with its user's
 `public-video:classify` permission. For a video of unknown availability it asks a metadata scraper
 on Apify, paid with the Apify account connected on the backend's admin page (read like the
 transcript worker reads it, about 0.001 USD a call); only the video's address leaves the worker.

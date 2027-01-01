@@ -13,7 +13,8 @@ Binding defaults to 127.0.0.1; a container that must be probed from outside sets
 
 import json
 import threading
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Annotated, Final
@@ -34,6 +35,7 @@ PROMETHEUS_CONTENT_TYPE: Final = "text/plain; version=0.0.4; charset=utf-8"
 JSON_CONTENT_TYPE: Final = "application/json"
 DEFAULT_PORT: Final = 9464
 METRIC_PREFIX: Final = "trellis_worker"
+LAG_METRIC: Final = "trellis_consumer_lag"
 #: Report counters exported as ``trellis_worker_events_<name>_total``.
 COUNTERS: Final = (
     "received",
@@ -61,23 +63,21 @@ class HealthConfig(ConfigModel):
 type Check = Callable[[], bool]
 
 
+@dataclass(frozen=True)
+class ConsumerProbe:
+    """What the endpoint reads about one consumer of the process."""
+
+    consumer: str
+    checks: Mapping[str, Check]
+    counters: Callable[[], Mapping[str, int]]
+    lag: Callable[[], Mapping[PartitionId, int]]
+    gauges: Callable[[], Mapping[str, float]] = dict
+
+
 class HealthServer:
-    def __init__(
-        self,
-        config: HealthConfig,
-        *,
-        consumer: str,
-        checks: Mapping[str, Check],
-        counters: Callable[[], Mapping[str, int]],
-        lag: Callable[[], Mapping[PartitionId, int]],
-        gauges: Callable[[], Mapping[str, float]] = dict,
-    ) -> None:
+    def __init__(self, config: HealthConfig, consumers: Sequence[ConsumerProbe]) -> None:
         self._config = config
-        self._consumer = consumer
-        self._checks = dict(checks)
-        self._counters = counters
-        self._lag = lag
-        self._gauges = gauges
+        self._consumers = tuple(consumers)
         self._server: ThreadingHTTPServer | None = None
         self._thread: threading.Thread | None = None
 
@@ -106,37 +106,51 @@ class HealthServer:
     # -- responses ------------------------------------------------------------------------------
 
     def readiness(self) -> tuple[bool, JsonObject]:
+        """Ready only when every consumer is."""
         results: JsonObject = {}
-        for name, check in self._checks.items():
-            try:
-                results[name] = "UP" if check() else "DOWN"
-            except Exception:  # noqa: BLE001 - a crashing check means "not ready", nothing more
-                results[name] = "DOWN"
+        for probe in self._consumers:
+            # With several consumers a failing check has to say whose it is.
+            prefix = f"{probe.consumer}." if len(self._consumers) > 1 else ""
+            for name, value in _run_checks(probe).items():
+                results[prefix + name] = value
         ready = all(value == "UP" for value in results.values())
         return ready, {"status": "UP" if ready else "DOWN", "checks": results}
 
     def metrics(self) -> str:
-        label = f'consumer="{_escape(self._consumer)}"'
+        # The text format allows one TYPE line a metric, followed by every consumer's sample.
+        families: dict[str, tuple[str, list[str]]] = {}
+
+        def sample(metric: str, kind: str, labels: str, value: float) -> None:
+            families.setdefault(metric, (kind, []))[1].append(f"{metric}{{{labels}}} {value}")
+
+        for probe in self._consumers:
+            label = f'consumer="{_escape(probe.consumer)}"'
+            counters = probe.counters()
+            for name in COUNTERS:
+                metric = f"{METRIC_PREFIX}_events_{name}_total"
+                sample(metric, "counter", label, counters.get(name, 0))
+            ready = all(value == "UP" for value in _run_checks(probe).values())
+            sample(f"{METRIC_PREFIX}_ready", "gauge", label, int(ready))
+            for name, value in sorted(probe.gauges().items()):
+                sample(f"{METRIC_PREFIX}_{name}", "gauge", label, value)
+            families.setdefault(LAG_METRIC, ("gauge", []))
+            for (topic, partition), lag in sorted(probe.lag().items()):
+                labels = f'{label},topic="{_escape(topic)}",partition="{partition}"'
+                sample(LAG_METRIC, "gauge", labels, lag)
         lines: list[str] = []
-        counters = self._counters()
-        for name in COUNTERS:
-            metric = f"{METRIC_PREFIX}_events_{name}_total"
-            lines += [f"# TYPE {metric} counter", f"{metric}{{{label}}} {counters.get(name, 0)}"]
-        ready, _ = self.readiness()
-        lines += [
-            f"# TYPE {METRIC_PREFIX}_ready gauge",
-            f"{METRIC_PREFIX}_ready{{{label}}} {int(ready)}",
-        ]
-        for name, value in sorted(self._gauges().items()):
-            metric = f"{METRIC_PREFIX}_{name}"
-            lines += [f"# TYPE {metric} gauge", f"{metric}{{{label}}} {value}"]
-        lag_metric = "trellis_consumer_lag"
-        lines.append(f"# TYPE {lag_metric} gauge")
-        for (topic, partition), lag in sorted(self._lag().items()):
-            lines.append(
-                f'{lag_metric}{{{label},topic="{_escape(topic)}",partition="{partition}"}} {lag}'
-            )
+        for metric, (kind, samples) in families.items():
+            lines += [f"# TYPE {metric} {kind}", *samples]
         return "\n".join(lines) + "\n"
+
+
+def _run_checks(probe: ConsumerProbe) -> dict[str, str]:
+    results: dict[str, str] = {}
+    for name, check in probe.checks.items():
+        try:
+            results[name] = "UP" if check() else "DOWN"
+        except Exception:  # noqa: BLE001 - a crashing check means "not ready", nothing more
+            results[name] = "DOWN"
+    return results
 
 
 def _escape(value: str) -> str:

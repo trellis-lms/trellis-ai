@@ -57,10 +57,9 @@ publish, the generated copy lives in `contracts-snapshot/`; see AGENTS.md.
 | `packages/trellis-sdk` | typed HTTP client for the backend: connection reuse, retries that honour `429`/`Retry-After`, token refresh before expiry, backend `ProblemDetail` errors mapped to Python exceptions |
 | `packages/trellis-rag` | the RAG seams: `DocumentSource`, `Chunker`, `Embedder`, `VectorStore`, `Retriever`, with in-memory implementations so it runs and is testable with no external service |
 | `packages/trellis-cli` | the `trellis` command line |
+| `apps/embedding` | the `embedding` worker: one local embedding model behind two consumers, `word-topics` (sorts a saved word into one of the 18 review topics) and `video-public-sort` (sorts a public video by kind, topic and level, and reports whether it can be shown) |
 | `apps/notification-stats` | the sample worker: consumes `notification.published`, counts it exactly once |
 | `apps/transcript-readings` | the `transcript-readings` worker: furigana, pinyin and zhuyin for Japanese and Simplified Chinese transcripts |
-| `apps/video-public-sort` | the `video-public-sort` worker: sorts a public video by kind, topic and level, and reports whether it can be shown |
-| `apps/word-topics` | the `word-topics` worker: sorts a saved word into one of the 18 review topics |
 
 ## Quick start
 

@@ -16,7 +16,12 @@ from trellis_core.json_types import JsonObject, JsonValue, as_json_object
 from trellis_core.plugins import get_plugin_meta
 from trellis_events.health import READY_PATH
 from trellis_events.pipeline.shutdown import ShutdownSignal
-from trellis_events.runner import WorkerFileConfig, build_worker, describe_config
+from trellis_events.runner import (
+    RunnableConsumer,
+    WorkerFileConfig,
+    build_worker,
+    describe_config,
+)
 from trellis_events.worker import worker_registry
 
 
@@ -140,29 +145,40 @@ def run_command(
     )
     runnable = build_worker(name, config, shutdown)
     exit_code = runnable.run()
-    result: JsonObject = {
-        "worker": name,
-        "exit_code": int(exit_code),
-        "report": runnable.pipeline.report.as_obj(),
-        "status": runnable.final_status,
+    result: JsonObject = {"worker": name, "exit_code": int(exit_code)}
+    outcomes = {consumer.name: _outcome(consumer) for consumer in runnable.consumers}
+    if len(outcomes) == 1:
+        result |= next(iter(outcomes.values()))
+    else:
+        result["consumers"] = dict(outcomes)
+    lines: list[str] = []
+    for consumer in runnable.consumers:
+        report = consumer.pipeline.report
+        label = name if len(outcomes) == 1 else f"{name}/{consumer.name}"
+        lines.append(
+            f"{label}: received={report.received} processed={report.processed} "
+            f"duplicates={report.duplicates} dead_lettered={report.dead_lettered} "
+            f"exit={int(exit_code)}"
+        )
+    emit(state, result, "\n".join(lines))
+    return exit_code
+
+
+def _outcome(consumer: RunnableConsumer) -> JsonObject:
+    outcome: JsonObject = {
+        "report": consumer.pipeline.report.as_obj(),
+        "status": consumer.final_status,
     }
-    if runnable.memory_dlq is not None:
-        result["dlq"] = [
+    if consumer.memory_dlq is not None:
+        outcome["dlq"] = [
             {
                 "topic": r.topic,
                 "error": f"{type(r.error).__name__}: {r.error}",
                 "attempts": r.attempts,
             }
-            for r in runnable.memory_dlq.records
+            for r in consumer.memory_dlq.records
         ]
-    report = runnable.pipeline.report
-    emit(
-        state,
-        result,
-        f"{name}: received={report.received} processed={report.processed} "
-        f"duplicates={report.duplicates} dead_lettered={report.dead_lettered} exit={int(exit_code)}",
-    )
-    return exit_code
+    return outcome
 
 
 @worker_group.command("health")

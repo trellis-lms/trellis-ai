@@ -1,4 +1,4 @@
-# TL-235: sorting public videos (`apps/video-public-sort`)
+# TL-235: sorting public videos (`apps/embedding`)
 
 The worker consumes `video.public.sort-requested` v1 and answers with one
 `PUT /api/videos/public/{videoId}/groups` (see below for the repeated availability check). Backend design: `docs/tasks/TL-235/README.md` in

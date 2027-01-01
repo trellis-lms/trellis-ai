@@ -76,6 +76,13 @@ class TrellisSettings(BaseSettings):
     api_delegated_user_id: str | None = Field(default=None, pattern=r"^[1-9][0-9]{0,18}$")
     """Native user (decimal Long id) the service acts as (sent as ``X-User-Id``). Validated here so a
     typo fails at startup instead of as a 401 on the first request."""
+    word_topics_delegated_user_id: str | None = Field(default=None, pattern=r"^[1-9][0-9]{0,18}$")
+    """The user the ``embedding`` worker's ``word-topics`` consumer acts as. Unset:
+    ``api_delegated_user_id``."""
+    video_public_sort_delegated_user_id: str | None = Field(
+        default=None, pattern=r"^[1-9][0-9]{0,18}$"
+    )
+    """The same for its ``video-public-sort`` consumer."""
 
     gemini_api_key: SecretStr | None = None
     """Google Gemini API key of the ``video-translation`` worker, read only with ``control =

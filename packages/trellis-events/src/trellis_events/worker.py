@@ -78,6 +78,25 @@ class WorkerDefinition(ABC):
         """Validates ``worker_config`` with the worker's own ConfigModel and wires the parts."""
 
 
+class SharedWorkerDefinition(WorkerDefinition):
+    """Several consumers in one process, for handlers that share something costly, such as a model.
+
+    Each consumer has its own name (inbox key and Kafka group id), source, DLQ, retries, report and
+    thread, exactly as if it ran alone; the process has one health endpoint and stops as a whole.
+    """
+
+    consumer_names: ClassVar[tuple[str, ...]]
+
+    @abstractmethod
+    def build_consumers(
+        self, worker_config: JsonObject, contexts: Mapping[str, WorkerContext]
+    ) -> Mapping[str, WorkerParts]:
+        """Like :meth:`build`, for every name in ``consumer_names``, which ``contexts`` is keyed by."""
+
+    def build(self, worker_config: JsonObject, ctx: WorkerContext) -> WorkerParts:
+        raise NotImplementedError("a shared worker is built with build_consumers")
+
+
 def worker_registry() -> PluginRegistry[WorkerDefinition]:
     """Workers installed in this environment, discovered from entry points."""
     return PluginRegistry[WorkerDefinition](
