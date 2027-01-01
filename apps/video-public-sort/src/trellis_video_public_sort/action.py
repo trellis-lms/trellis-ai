@@ -1,6 +1,8 @@
 """The action: once per event, either sort a public video or check again whether it can be shown."""
 
-from trellis_core.errors import PermanentError
+from typing import Final, LiteralString
+
+from trellis_core.errors import PermanentError, TrellisError
 from trellis_core.logs import get_logger
 from trellis_events.generated.video_public_availability_requested_v1 import (
     VideoPublicAvailabilityRequestedV1,
@@ -15,11 +17,18 @@ from trellis_events.pipeline.settings import PipelineReport
 from trellis_sdk.errors import NotFoundError
 from trellis_video_public_sort.availability.base import AvailabilityDeferredError
 from trellis_video_public_sort.availability.registry import AvailabilityLookup
-from trellis_video_public_sort.model import VideoToSort
+from trellis_video_public_sort.model import Outcome, SortedVideo, VideoToSort
 from trellis_video_public_sort.sink import GroupSink
 from trellis_video_public_sort.sorter import VideoSorter
 
 _log = get_logger(__name__)
+
+# One report entry per outcome, whose total is the counter.
+_COUNTED: Final[dict[Outcome, LiteralString]] = {
+    Outcome.SORTED: "video sort outcome: sorted",
+    Outcome.GUESSED: "video sort outcome: guessed",
+    Outcome.NOT_SORTABLE: "video sort outcome: not sortable",
+}
 
 
 class SortPublicVideo[TxT]:
@@ -52,7 +61,7 @@ class SortPublicVideo[TxT]:
                     if isinstance(payload, VideoPublicAvailabilityRequestedV1):
                         self._check_again(payload.video_id)
                     else:
-                        self._sort(payload)
+                        self._sort_and_report(payload, envelope.correlation_id)
                 except AvailabilityDeferredError:
                     # Retries would find the cap just as used up and dead-letter the event.
                     self._sink.defer_availability(payload.video_id)
@@ -65,7 +74,34 @@ class SortPublicVideo[TxT]:
         self._sink.send_availability(video_id, self._availability.check(video_id))
         _log.info("video availability checked", video_id=video_id)
 
-    def _sort(self, payload: VideoPublicSortRequestedV1) -> None:
+    def _sort_and_report(
+        self, payload: VideoPublicSortRequestedV1, correlation_id: str | None
+    ) -> None:
+        try:
+            self._sort(payload, correlation_id)
+        except (AvailabilityDeferredError, NotFoundError):
+            raise
+        except Exception as error:
+            self._failed(payload.video_id, type(error).__name__, correlation_id)
+            raise
+
+    def _failed(self, video_id: str, error_class: str, correlation_id: str | None) -> None:
+        self._report.info("video sort outcome: failed", context=video_id)
+        _log.warning(
+            "video sort outcome",
+            video_id=video_id,
+            correlation_id=correlation_id,
+            outcome="FAILED",
+            error_class=error_class,
+        )
+        # Each attempt reports; a later one that succeeds replaces it. The error that ended this
+        # attempt is the one to raise, whether or not the report gets through.
+        try:
+            self._sink.send_failure(video_id, error_class)
+        except TrellisError:
+            _log.warning("could not report the failed sort", video_id=video_id, exc_info=True)
+
+    def _sort(self, payload: VideoPublicSortRequestedV1, correlation_id: str | None) -> None:
         # Asked first: without an answer nothing is reported, and sorting would be wasted.
         availability = (
             None if payload.availability_known else self._availability.check(payload.video_id)
@@ -82,11 +118,20 @@ class SortPublicVideo[TxT]:
             )
         )
         self._sink.send(payload.video_id, result, availability)
+        self._log_outcome(payload.video_id, result, correlation_id)
+
+    def _log_outcome(self, video_id: str, result: SortedVideo, correlation_id: str | None) -> None:
+        found = result.classification
+        self._report.info(_COUNTED[found.outcome], context=video_id)
         _log.info(
-            "video sorted",
-            video_id=payload.video_id,
-            kind=result.kind.value if result.kind else None,
-            topic=result.topic.value if result.topic else None,
+            "video sort outcome",
+            video_id=video_id,
+            correlation_id=correlation_id,
+            outcome=found.outcome.value,
+            topics=[(score.answer.value, round(score.value, 3)) for score in found.topics],
+            kinds=[(score.answer.value, round(score.value, 3)) for score in found.kinds],
+            characters=found.characters,
+            title_only=found.title_only,
             level=result.level.value if result.level else None,
             spoken_language=result.spoken_language,
         )

@@ -10,7 +10,7 @@ from typing import Annotated
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 
-class Kind13(StrEnum):
+class Kind14(StrEnum):
     FILL_BLANK = "FILL_BLANK"
     DICTATION = "DICTATION"
     SHADOWING = "SHADOWING"
@@ -26,7 +26,7 @@ class PracticeHistoryEntryView(BaseModel):
     answers: list[str]
     correct_count: Annotated[int, Field(alias="correctCount")]
     id: str
-    kind: Kind13
+    kind: Kind14
     language: str
     score: int
     segment_end_ms: Annotated[int, Field(alias="segmentEndMs")]

@@ -4,7 +4,7 @@ import importlib
 from typing import Protocol, cast
 
 from trellis_core.errors import ConfigurationError
-from trellis_sdk.generated.models.public_video import Level
+from trellis_sdk.generated.models.common import Level
 from trellis_video_public_sort.constants import (
     ADVANCED_LEVEL,
     ADVANCED_MIN_RARE_SHARE,

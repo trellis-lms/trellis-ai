@@ -37,7 +37,7 @@ class PracticeOutcomeView(BaseModel):
     question_id: Annotated[str, Field(alias="questionId")]
 
 
-class Kind14(StrEnum):
+class Kind15(StrEnum):
     SINGLE = "SINGLE"
     MULTIPLE = "MULTIPLE"
     TRUE_FALSE = "TRUE_FALSE"
@@ -59,7 +59,7 @@ class PracticeQuestionRequest(BaseModel):
     )
     content: str
     explanation: str | None = None
-    kind: Kind14 | None = None
+    kind: Kind15 | None = None
 
 
 class PracticeQuestionView(BaseModel):

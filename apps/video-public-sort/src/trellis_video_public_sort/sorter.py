@@ -17,11 +17,14 @@ class VideoSorter:
         self._levels = levels
         self._languages = languages
 
+    @property
+    def margins(self) -> tuple[float, float]:
+        """The topic's and the kind's: what a sure answer needed."""
+        return self._classifier.topic_margin, self._classifier.kind_margin
+
     def sort(self, video: VideoToSort) -> SortedVideo:
-        kind, topic = self._classifier.classify(video)
         return SortedVideo(
-            kind=kind,
-            topic=topic,
+            classification=self._classifier.classify(video),
             level=self._levels.estimate(video),
             # An uploaded track can be a translation, so its language says nothing about the speech.
             # Neither availability source reports the audio's language.

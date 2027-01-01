@@ -104,6 +104,13 @@ class Explanations(StrEnum):
     THRESHOLD = "THRESHOLD"
 
 
+class Marks(StrEnum):
+    NEVER = "NEVER"
+    FINAL = "FINAL"
+    CLOSED = "CLOSED"
+    THRESHOLD = "THRESHOLD"
+
+
 class Responses(StrEnum):
     NEVER = "NEVER"
     FINAL = "FINAL"
@@ -125,6 +132,7 @@ class RoundReleaseRules(BaseModel):
     )
     answers: Answers | None = None
     explanations: Explanations | None = None
+    marks: Marks | None = None
     responses: Responses | None = None
     score: Score | None = None
 

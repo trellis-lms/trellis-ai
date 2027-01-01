@@ -32,7 +32,7 @@ from trellis_video_public_sort.classifier import VideoClassifier
 from trellis_video_public_sort.constants import WORKER_NAME
 from trellis_video_public_sort.language import LangidDetector
 from trellis_video_public_sort.level import LevelEstimator
-from trellis_video_public_sort.model import VideoKind
+from trellis_video_public_sort.model import Outcome, VideoKind
 from trellis_video_public_sort.sorter import VideoSorter
 
 _OPEN = Availability(Privacy.PUBLIC, True, False)
@@ -81,7 +81,10 @@ def test_known_availability_is_neither_asked_nor_reported() -> None:
     _action(sink, source).act(_event())
 
     [(video_id, result, availability)] = sink.sent
-    assert (video_id, result.kind, result.topic) == ("dQw4w9WgXcQ", VideoKind.TALK, None)
+    found = result.classification
+    assert (video_id, found.kind) == ("dQw4w9WgXcQ", VideoKind.TALK)
+    assert found.outcome is Outcome.GUESSED
+    assert found.topic is not None
     assert availability is None
     assert source.asked == []
 
@@ -104,6 +107,16 @@ def test_without_an_answer_nothing_is_reported_and_the_event_is_retried() -> Non
     action.act(_event(availability_known=False))
 
     assert len(sink.sent) == 1
+
+
+def test_each_failed_attempt_is_reported_and_retried() -> None:
+    sink = FakeSink(_error(ServerError, 503))
+    action = _action(sink, FakeSource())
+
+    with pytest.raises(ServerError):
+        action.act(_event())
+
+    assert sink.failures == [("dQw4w9WgXcQ", "ServerError")]
 
 
 def test_the_same_event_twice_sends_one_result() -> None:

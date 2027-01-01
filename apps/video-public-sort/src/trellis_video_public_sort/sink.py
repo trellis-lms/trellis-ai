@@ -1,19 +1,27 @@
 """Delivering groups and availability through the generated SDK resource."""
 
+from collections.abc import Sequence
 from typing import Protocol
 
 from trellis_sdk.generated.models.public_video import (
     AvailabilityRequest,
+    RecordSortFailureRequest,
     RecordVideoGroupsRequest,
 )
 from trellis_sdk.generated.resources.public_video import PublicVideoResource
 from trellis_video_public_sort.availability.base import Availability
-from trellis_video_public_sort.model import SortedVideo
+from trellis_video_public_sort.model import Score, SortedVideo
 
 
 class GroupSink(Protocol):
     def send(self, video_id: str, result: SortedVideo, availability: Availability | None) -> None:
-        """Idempotent on the backend. A missing group clears the stored one."""
+        """Idempotent on the backend. A missing group clears the stored one, unless an admin set
+        it.
+        """
+        ...
+
+    def send_failure(self, video_id: str, error_class: str) -> None:
+        """Records that an attempt ended in an error; the groups stay."""
         ...
 
     def send_availability(self, video_id: str, availability: Availability) -> None:
@@ -33,22 +41,41 @@ def _availability_body(availability: Availability) -> dict[str, object]:
     }
 
 
+def _scores[T: str](scores: Sequence[Score[T]]) -> list[dict[str, object]]:
+    return [{"value": score.answer, "score": round(score.value, 3)} for score in scores]
+
+
 class SdkGroupSink:
-    def __init__(self, resource: PublicVideoResource) -> None:
+    def __init__(self, resource: PublicVideoResource, margins: tuple[float, float]) -> None:
         self._resource = resource
+        self._topic_margin, self._kind_margin = margins
 
     def send(self, video_id: str, result: SortedVideo, availability: Availability | None) -> None:
+        found = result.classification
         # Validating through the generated model keeps the body in step with the OpenAPI contract.
         body = RecordVideoGroupsRequest.model_validate(
             {
-                "kind": result.kind,
-                "topic": result.topic,
+                "kind": found.kind,
+                "topic": found.topic,
                 "level": result.level,
                 "spokenLanguage": result.spoken_language,
                 "availability": None if availability is None else _availability_body(availability),
+                "outcome": found.outcome,
+                "detail": {
+                    "topics": _scores(found.topics),
+                    "kinds": _scores(found.kinds),
+                    "topicMargin": self._topic_margin,
+                    "kindMargin": self._kind_margin,
+                    "characters": found.characters,
+                    "titleOnly": found.title_only,
+                },
             }
         )
         self._resource.record_video_groups(video_id, body)
+
+    def send_failure(self, video_id: str, error_class: str) -> None:
+        body = RecordSortFailureRequest.model_validate({"errorClass": error_class})
+        self._resource.record_video_sort_failure(video_id, body)
 
     def send_availability(self, video_id: str, availability: Availability) -> None:
         body = AvailabilityRequest.model_validate(_availability_body(availability))

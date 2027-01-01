@@ -8,6 +8,8 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from trellis_sdk.generated.models.common import TranslationRouting
+
 
 class AuthMethods(BaseModel):
     model_config = ConfigDict(
@@ -65,3 +67,4 @@ class AppConfig(BaseModel):
     auth_methods: Annotated[AuthMethods, Field(alias="authMethods")]
     feature_flags: Annotated[ClientFeatureFlags, Field(alias="featureFlags")]
     mail_available: Annotated[bool, Field(alias="mailAvailable")]
+    translation: TranslationRouting

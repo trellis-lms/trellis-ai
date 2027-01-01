@@ -2,7 +2,7 @@
 
 from typing import Final
 
-from trellis_sdk.generated.models.public_video import Level
+from trellis_sdk.generated.models.common import Level
 
 WORKER_NAME: Final = "video-public-sort"
 
@@ -13,6 +13,8 @@ DEFAULT_MODEL_REVISION: Final = "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3"
 #: limits are in docs/tasks.
 DEFAULT_KIND_MARGIN: Final = 0.11
 DEFAULT_TOPIC_MARGIN: Final = 0.10
+#: The leading answers reported with an outcome, for an admin to compare.
+SCORES_REPORTED: Final = 2
 #: How much of the sample the model reads; the margins were measured with this length.
 CLASSIFIED_CHARS: Final = 1500
 #: Shorter than this, once sound cues are removed, a track is noise or music and says nothing.

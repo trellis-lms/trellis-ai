@@ -417,9 +417,11 @@ class PublicVideoPaths:
     """Paths of the ``public-video`` operations."""
 
     LIST_PUBLIC_VIDEOS: Final = "/api/videos/public"
+    LIST_PUBLIC_VIDEO_SECTIONS: Final = "/api/videos/public/sections"
     RECORD_VIDEO_AVAILABILITY: Final = "/api/videos/public/{videoId}/availability"
     DEFER_VIDEO_AVAILABILITY: Final = "/api/videos/public/{videoId}/availability/deferral"
     RECORD_VIDEO_GROUPS: Final = "/api/videos/public/{videoId}/groups"
+    RECORD_VIDEO_SORT_FAILURE: Final = "/api/videos/public/{videoId}/sort-failure"
 
 
 class QuestionPaths:
@@ -604,6 +606,10 @@ class VideoModerationPaths:
     """Paths of the ``video-moderation`` operations."""
 
     LIST_HIDDEN_VIDEOS: Final = "/api/admin/videos/hidden"
+    LIST_VIDEOS_TO_REVIEW: Final = "/api/admin/videos/review"
+    LIST_VIDEO_SORTING: Final = "/api/admin/videos/sorting"
+    CHOOSE_VIDEO_GROUPS: Final = "/api/admin/videos/{videoId}/groups"
+    RESORT_VIDEO: Final = "/api/admin/videos/{videoId}/sort"
     SET_VIDEO_VISIBILITY: Final = "/api/admin/videos/{videoId}/visibility"
 
 
