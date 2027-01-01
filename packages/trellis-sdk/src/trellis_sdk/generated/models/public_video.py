@@ -9,7 +9,13 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from trellis_sdk.generated.models.common import Privacy, Topic
+from trellis_sdk.generated.models.common import (
+    Level,
+    Privacy,
+    PublicVideoTopic,
+    PublicVideoView,
+    Topic,
+)
 
 
 class AvailabilityRequest(BaseModel):
@@ -44,12 +50,17 @@ class PublicVideoFacetsView(BaseModel):
     topic: list[FacetCountView]
 
 
-class CaptionKind(StrEnum):
-    MANUAL = "MANUAL"
-    GENERATED = "GENERATED"
+class RecordSortFailureRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    error_class: Annotated[
+        str, Field(alias="errorClass", max_length=100, min_length=0, pattern="[A-Za-z0-9_.]+")
+    ]
 
 
-class Kind15(StrEnum):
+class Kind18(StrEnum):
     TALK = "TALK"
     INTERVIEW = "INTERVIEW"
     NEWS = "NEWS"
@@ -59,74 +70,40 @@ class Kind15(StrEnum):
     SONG = "SONG"
 
 
-class LengthBand(StrEnum):
-    SHORT = "SHORT"
-    MEDIUM = "MEDIUM"
-    LONG = "LONG"
+class Outcome5(StrEnum):
+    SORTED = "SORTED"
+    GUESSED = "GUESSED"
+    NOT_SORTABLE = "NOT_SORTABLE"
+    FAILED = "FAILED"
 
 
-class Level(StrEnum):
-    A1 = "A1"
-    A2 = "A2"
-    B1 = "B1"
-    B2 = "B2"
-    C1 = "C1"
-    C2 = "C2"
-
-
-class PublicVideoView(BaseModel):
+class ScoreRequest(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
         populate_by_name=True,
     )
-    caption_kind: Annotated[CaptionKind, Field(alias="captionKind")]
-    caption_kind_known: Annotated[bool, Field(alias="captionKindKnown")]
-    channel_name: Annotated[str | None, Field(alias="channelName")] = None
-    duration_seconds: Annotated[int | None, Field(alias="durationSeconds")] = None
-    kind: Kind15 | None = None
-    language: str
-    learners: int
-    length_band: Annotated[LengthBand | None, Field(alias="lengthBand")] = None
-    level: Level | None = None
-    spoken_language: Annotated[str | None, Field(alias="spokenLanguage")] = None
-    title: str
-    topic: Topic | None = None
-    transcript_id: Annotated[str, Field(alias="transcriptId")]
-    translate_to: Annotated[str | None, Field(alias="translateTo")] = None
-    video_id: Annotated[str, Field(alias="videoId")]
+    score: float
+    value: Annotated[str, Field(max_length=32, min_length=0)]
 
 
-class Kind17(StrEnum):
-    TALK = "TALK"
-    INTERVIEW = "INTERVIEW"
-    NEWS = "NEWS"
-    VLOG = "VLOG"
-    LESSON = "LESSON"
-    STORY = "STORY"
-    SONG = "SONG"
-
-
-class RecordVideoGroupsRequest(BaseModel):
+class SortDetailRequest(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
         populate_by_name=True,
     )
-    availability: AvailabilityRequest | None = None
-    kind: Kind17 | None = None
-    level: Level | None = None
-    spoken_language: Annotated[
+    characters: int | None = None
+    error_class: Annotated[
         str | None,
-        Field(
-            alias="spokenLanguage",
-            max_length=35,
-            min_length=0,
-            pattern="^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$",
-        ),
+        Field(alias="errorClass", max_length=100, min_length=0, pattern="[A-Za-z0-9_.]+"),
     ] = None
-    topic: Topic | None = None
+    kind_margin: Annotated[float | None, Field(alias="kindMargin")] = None
+    kinds: Annotated[list[ScoreRequest] | None, Field(max_length=3, min_length=0)] = None
+    title_only: Annotated[bool | None, Field(alias="titleOnly")] = None
+    topic_margin: Annotated[float | None, Field(alias="topicMargin")] = None
+    topics: Annotated[list[ScoreRequest] | None, Field(max_length=3, min_length=0)] = None
 
 
-class Kind23(StrEnum):
+class Kind24(StrEnum):
     TALK = "TALK"
     INTERVIEW = "INTERVIEW"
     NEWS = "NEWS"
@@ -141,7 +118,7 @@ class VideoGroupsView(BaseModel):
         extra="ignore",
         populate_by_name=True,
     )
-    kind: Kind23 | None = None
+    kind: Kind24 | None = None
     level: Level | None = None
     topic: Topic | None = None
     video_id: Annotated[str, Field(alias="videoId")]
@@ -157,3 +134,45 @@ class PublicVideoPageView(BaseModel):
     page: int
     size: int
     total: int
+
+
+class PublicVideoSectionView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    count: int
+    items: list[PublicVideoView]
+    topic: PublicVideoTopic
+
+
+class PublicVideoSectionsView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    facets: PublicVideoFacetsView
+    sections: list[PublicVideoSectionView]
+    total: int
+
+
+class RecordVideoGroupsRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    availability: AvailabilityRequest | None = None
+    detail: SortDetailRequest | None = None
+    kind: Kind18 | None = None
+    level: Level | None = None
+    outcome: Outcome5 | None = None
+    spoken_language: Annotated[
+        str | None,
+        Field(
+            alias="spokenLanguage",
+            max_length=35,
+            min_length=0,
+            pattern="^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$",
+        ),
+    ] = None
+    topic: Topic | None = None

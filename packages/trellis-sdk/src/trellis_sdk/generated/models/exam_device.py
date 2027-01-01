@@ -10,7 +10,7 @@ from typing import Annotated
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
 
-class Kind7(StrEnum):
+class Kind8(StrEnum):
     DEVICE_IN_USE = "DEVICE_IN_USE"
     MISMATCH = "MISMATCH"
     SESSION_REBOUND = "SESSION_REBOUND"
@@ -28,7 +28,7 @@ class DeviceEventView(BaseModel):
     class_names: Annotated[list[str], Field(alias="classNames")]
     guest: bool
     id: str
-    kind: Kind7
+    kind: Kind8
     person_name: Annotated[str, Field(alias="personName")]
     reason: str | None = None
     round_id: Annotated[str, Field(alias="roundId")]

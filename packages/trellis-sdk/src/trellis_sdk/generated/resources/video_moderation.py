@@ -7,8 +7,11 @@ from urllib.parse import quote
 from trellis_sdk.generated.endpoints.http_names import HttpMethod, QueryParam
 from trellis_sdk.generated.endpoints.paths import VideoModerationPaths
 from trellis_sdk.generated.models.video_moderation import (
+    ChooseVideoGroupsRequest,
     HiddenVideoPageView,
     SetVideoVisibilityRequest,
+    VideoReviewPageView,
+    VideoSortingListView,
     VideoVisibilityView,
 )
 from trellis_sdk.http import TrellisHttpClient
@@ -33,6 +36,44 @@ class VideoModerationResource:
             HttpMethod.GET, VideoModerationPaths.LIST_HIDDEN_VIDEOS, params=params
         )
         return HiddenVideoPageView.model_validate_json(response.content)
+
+    def list_videos_to_review(
+        self, *, page: int | None = None, size: int | None = None
+    ) -> VideoReviewPageView:
+        """``GET /api/admin/videos/review``."""
+        params: dict[str, str] = {}
+        if page is not None:
+            params[QueryParam.PAGE] = str(page)
+        if size is not None:
+            params[QueryParam.SIZE] = str(size)
+        response = self._http.request(
+            HttpMethod.GET, VideoModerationPaths.LIST_VIDEOS_TO_REVIEW, params=params
+        )
+        return VideoReviewPageView.model_validate_json(response.content)
+
+    def list_video_sorting(self, *, video_ids: list[str]) -> VideoSortingListView:
+        """``GET /api/admin/videos/sorting``."""
+        params: dict[str, str] = {}
+        params[QueryParam.VIDEO_IDS] = str(video_ids)
+        response = self._http.request(
+            HttpMethod.GET, VideoModerationPaths.LIST_VIDEO_SORTING, params=params
+        )
+        return VideoSortingListView.model_validate_json(response.content)
+
+    def choose_video_groups(self, video_id: str, body: ChooseVideoGroupsRequest) -> None:
+        """``PUT /api/admin/videos/{videoId}/groups``."""
+        self._http.request(
+            HttpMethod.PUT,
+            VideoModerationPaths.CHOOSE_VIDEO_GROUPS.format(videoId=quote(str(video_id), safe="")),
+            json=body.model_dump(mode="json", by_alias=True, exclude_none=True),
+        )
+
+    def resort_video(self, video_id: str) -> None:
+        """``POST /api/admin/videos/{videoId}/sort``."""
+        self._http.request(
+            HttpMethod.POST,
+            VideoModerationPaths.RESORT_VIDEO.format(videoId=quote(str(video_id), safe="")),
+        )
 
     def set_video_visibility(
         self, video_id: str, body: SetVideoVisibilityRequest

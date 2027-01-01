@@ -96,3 +96,4 @@ class QueryParam(StrEnum):
     TYPE = "type"
     UNREAD = "unread"
     VIDEO_ID = "videoId"
+    VIDEO_IDS = "videoIds"

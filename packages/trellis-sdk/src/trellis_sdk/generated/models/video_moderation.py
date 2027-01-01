@@ -4,9 +4,22 @@
 
 from __future__ import annotations
 
+from enum import StrEnum
 from typing import Annotated
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+
+from trellis_sdk.generated.models.common import PublicVideoTopic, PublicVideoView
+
+
+class Kind5(StrEnum):
+    TALK = "TALK"
+    INTERVIEW = "INTERVIEW"
+    NEWS = "NEWS"
+    VLOG = "VLOG"
+    LESSON = "LESSON"
+    STORY = "STORY"
+    SONG = "SONG"
 
 
 class HiddenVideoView(BaseModel):
@@ -31,6 +44,43 @@ class SetVideoVisibilityRequest(BaseModel):
     reason: str | None = None
 
 
+class SortScore(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    score: float | None = None
+    value: str | None = None
+
+
+class VideoReviewPageView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    items: list[PublicVideoView]
+    page: int
+    size: int
+    total: int
+
+
+class KindChoice(StrEnum):
+    AUTOMATIC = "AUTOMATIC"
+    ADMIN = "ADMIN"
+
+
+class Outcome9(StrEnum):
+    SORTED = "SORTED"
+    GUESSED = "GUESSED"
+    NOT_SORTABLE = "NOT_SORTABLE"
+    FAILED = "FAILED"
+
+
+class TopicChoice1(StrEnum):
+    AUTOMATIC = "AUTOMATIC"
+    ADMIN = "ADMIN"
+
+
 class VideoVisibilityView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -42,6 +92,15 @@ class VideoVisibilityView(BaseModel):
     video_id: Annotated[str, Field(alias="videoId")]
 
 
+class ChooseVideoGroupsRequest(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    kind: Kind5 | None = None
+    topic: PublicVideoTopic | None = None
+
+
 class HiddenVideoPageView(BaseModel):
     model_config = ConfigDict(
         extra="ignore",
@@ -51,3 +110,39 @@ class HiddenVideoPageView(BaseModel):
     page: int
     size: int
     total: int
+
+
+class SortDetail(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    characters: int | None = None
+    error_class: Annotated[str | None, Field(alias="errorClass")] = None
+    kind_margin: Annotated[float | None, Field(alias="kindMargin")] = None
+    kinds: list[SortScore] | None = None
+    title_only: Annotated[bool | None, Field(alias="titleOnly")] = None
+    topic_margin: Annotated[float | None, Field(alias="topicMargin")] = None
+    topics: list[SortScore] | None = None
+
+
+class VideoSortingView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    detail: SortDetail | None = None
+    is_sorting: Annotated[bool, Field(alias="isSorting")]
+    kind_choice: Annotated[KindChoice, Field(alias="kindChoice")]
+    outcome: Outcome9 | None = None
+    sorted_at: Annotated[AwareDatetime | None, Field(alias="sortedAt")] = None
+    topic_choice: Annotated[TopicChoice1, Field(alias="topicChoice")]
+    video_id: Annotated[str, Field(alias="videoId")]
+
+
+class VideoSortingListView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    items: list[VideoSortingView]

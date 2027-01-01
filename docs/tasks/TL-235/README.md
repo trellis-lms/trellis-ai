@@ -8,13 +8,19 @@ trellis-backend. Length band and caption kind are the backend's own.
 
 | Answer | Rule | Otherwise |
 | --- | --- | --- |
-| Kind | Qwen3-Embedding-0.6B: mean of "title + first 1,500 characters" and "title + channel", lead of the first kind over the second ≥ 0.11 | none |
-| Topic | the same, over the 18 review topics, lead ≥ 0.10 | none |
+| Kind | Qwen3-Embedding-0.6B: mean of "title + first 1,500 characters" and "title + channel", the closest one | none only when nothing can be read |
+| Topic | the same, over the 18 review topics | none only when nothing can be read |
 | Level | C1 when ≥ 150 words a minute **and** ≥ 15% of words outside the 2,000 most common (en, es, it, pt, ru) | none; no other level is assigned |
 | Availability | only when `availabilityKnown` is false: what the Apify actor `thenetaji/youtube-video-details-scraper` says | nothing is reported; retried, then DLQ |
 | Spoken language | only for `GENERATED` tracks: `py3langid` on the caption text, probability ≥ 0.99. Neither Supadata nor the Apify actor reports the audio language. Supadata does not say whether a track is automatic, so it is read from the timing: 70% or more of lines overlapping the next is `GENERATED`, 5% or less is `MANUAL`, anything between is sent as `MANUAL` with `kindKnown: false` | omitted; a `MANUAL` track can be a translation |
 
-No title, or under 200 characters of speech: no kind and no topic.
+The margins (kind 0.11, topic 0.10) no longer decide whether a group is set, only how it is
+reported: `SORTED` when the video has a title, 200 characters of speech and both leads reach their
+margin; `GUESSED` otherwise, with the two leading answers, for an admin to confirm. Under 200
+characters the title and channel alone are read (`titleOnly`). No title and under 200 characters:
+`NOT_SORTABLE`, no kind and no topic. An attempt that ends in an error is reported `FAILED` with the
+error's class, each time it is retried. By the measurement below a guess at margin 0 is right for
+about 3 kinds in 4 and 1 topic in 2.
 
 ## Measured (2026-12-26)
 

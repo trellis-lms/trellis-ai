@@ -4,10 +4,10 @@ from collections.abc import Sequence
 from typing import Final
 
 from trellis_sdk.generated.models.common import Topic
-from trellis_video_public_sort.constants import CLASSIFIED_CHARS, MIN_TEXT_CHARS
+from trellis_video_public_sort.constants import CLASSIFIED_CHARS, MIN_TEXT_CHARS, SCORES_REPORTED
 from trellis_video_public_sort.embedder import Embedder
 from trellis_video_public_sort.kinds import KIND_DESCRIPTIONS
-from trellis_video_public_sort.model import VideoKind, VideoToSort
+from trellis_video_public_sort.model import Classification, Outcome, Score, VideoKind, VideoToSort
 from trellis_video_public_sort.text import spoken_text
 from trellis_video_public_sort.topics import TOPIC_DESCRIPTIONS
 
@@ -24,44 +24,61 @@ _TOPIC_TASK: Final = (
 class VideoClassifier:
     """A score is the mean of two similarities: with the title and opening words, and with the title
     alone, which names the kind more often than the first minutes of speech do.
+
+    The closest kind and topic are always the answer. The margins only tell a sure one from a guess.
     """
 
     def __init__(self, embedder: Embedder, *, kind_margin: float, topic_margin: float) -> None:
         self._embedder = embedder
-        self._kind_margin = kind_margin
-        self._topic_margin = topic_margin
+        self.kind_margin = kind_margin
+        self.topic_margin = topic_margin
         self._kinds = tuple(KIND_DESCRIPTIONS)
         self._topics = tuple(TOPIC_DESCRIPTIONS)
         self._kind_vectors = embedder.embed([KIND_DESCRIPTIONS[kind] for kind in self._kinds])
         self._topic_vectors = embedder.embed([TOPIC_DESCRIPTIONS[topic] for topic in self._topics])
 
-    def classify(self, video: VideoToSort) -> tuple[VideoKind | None, Topic | None]:
+    def classify(self, video: VideoToSort) -> Classification:
         said = spoken_text(video.text)
-        # The margins were measured on videos with a title and real speech.
-        if not video.title.strip() or len(said) < MIN_TEXT_CHARS:
-            return None, None
+        has_title = bool(video.title.strip())
+        has_speech = len(said) >= MIN_TEXT_CHARS
+        if not has_title and not has_speech:
+            return Classification(Outcome.NOT_SORTABLE, characters=len(said))
         head = f"Title: {video.title}\nChannel: {video.channel}\n"
-        full = head + said[:CLASSIFIED_CHARS]
-        kind_queries = self._embedder.embed([_KIND_TASK + full, _KIND_TASK + head])
-        topic_queries = self._embedder.embed([_TOPIC_TASK + full, _TOPIC_TASK + head])
-        return (
-            _clear(self._kinds, self._kind_vectors, kind_queries, self._kind_margin),
-            _clear(self._topics, self._topic_vectors, topic_queries, self._topic_margin),
+        texts = [head + said[:CLASSIFIED_CHARS], head] if has_speech else [head]
+        kinds = self._ranked(_KIND_TASK, texts, self._kinds, self._kind_vectors)
+        topics = self._ranked(_TOPIC_TASK, texts, self._topics, self._topic_vectors)
+        # The margins were measured on videos with both a title and real speech.
+        is_sure = (
+            has_title
+            and has_speech
+            and _lead(kinds) >= self.kind_margin
+            and _lead(topics) >= self.topic_margin
+        )
+        return Classification(
+            Outcome.SORTED if is_sure else Outcome.GUESSED,
+            kinds=tuple(kinds[:SCORES_REPORTED]),
+            topics=tuple(topics[:SCORES_REPORTED]),
+            characters=len(said),
+            title_only=not has_speech,
         )
 
+    def _ranked[T: (VideoKind, Topic)](
+        self,
+        task: str,
+        texts: Sequence[str],
+        answers: Sequence[T],
+        descriptions: Sequence[Sequence[float]],
+    ) -> list[Score[T]]:
+        queries = self._embedder.embed([task + text for text in texts])
+        scores = [
+            Score(answer, sum(_dot(query, description) for query in queries) / len(queries))
+            for answer, description in zip(answers, descriptions, strict=True)
+        ]
+        return sorted(scores, key=lambda score: -score.value)
 
-def _clear[T](
-    answers: Sequence[T],
-    descriptions: Sequence[Sequence[float]],
-    queries: Sequence[Sequence[float]],
-    margin: float,
-) -> T | None:
-    scores = [
-        sum(_dot(query, description) for query in queries) / len(queries)
-        for description in descriptions
-    ]
-    ranked = sorted(zip(scores, answers, strict=True), key=lambda row: -row[0])
-    return ranked[0][1] if ranked[0][0] - ranked[1][0] >= margin else None
+
+def _lead[T](ranked: Sequence[Score[T]]) -> float:
+    return ranked[0].value - ranked[1].value
 
 
 def _dot(left: Sequence[float], right: Sequence[float]) -> float:

@@ -91,12 +91,16 @@ class FakeSink:
         self.errors = list(errors)
         self.sent: list[tuple[str, SortedVideo, Availability | None]] = []
         self.checked: list[tuple[str, Availability]] = []
+        self.failures: list[tuple[str, str]] = []
         self.deferred: list[str] = []
 
     def send(self, video_id: str, result: SortedVideo, availability: Availability | None) -> None:
         if self.errors:
             raise self.errors.pop(0)
         self.sent.append((video_id, result, availability))
+
+    def send_failure(self, video_id: str, error_class: str) -> None:
+        self.failures.append((video_id, error_class))
 
     def send_availability(self, video_id: str, availability: Availability) -> None:
         if self.errors:

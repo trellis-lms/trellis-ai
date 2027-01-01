@@ -170,7 +170,7 @@ class ContentEntry(BaseModel):
     text: str | None = None
 
 
-class Kind5(StrEnum):
+class Kind6(StrEnum):
     OWN = "OWN"
     VIDEO = "VIDEO"
     LESSON = "LESSON"
@@ -182,7 +182,7 @@ class DeckRefView(BaseModel):
         populate_by_name=True,
     )
     id: str
-    kind: Kind5
+    kind: Kind6
     title: str | None = None
 
 
@@ -241,7 +241,7 @@ class CardType(StrEnum):
     SENTENCE = "SENTENCE"
 
 
-class Kind10(StrEnum):
+class Kind11(StrEnum):
     LEFT = "LEFT"
     FULL_SCREEN_LEFT = "FULL_SCREEN_LEFT"
 
@@ -252,7 +252,7 @@ class LeaveRequest(BaseModel):
         populate_by_name=True,
     )
     client_event_id: Annotated[str | None, Field(alias="clientEventId")] = None
-    kind: Kind10 | None = None
+    kind: Kind11 | None = None
     left_at: Annotated[AwareDatetime | None, Field(alias="leftAt")] = None
     returned_at: Annotated[AwareDatetime | None, Field(alias="returnedAt")] = None
 
@@ -915,6 +915,7 @@ class ProblemCode(StrEnum):
     VIDEO_NOTE_NOT_FOUND = "VIDEO_NOTE_NOT_FOUND"
     VIDEO_NOTE_VERSION_MISMATCH = "VIDEO_NOTE_VERSION_MISMATCH"
     VIDEO_PUBLIC_NOT_FOUND = "VIDEO_PUBLIC_NOT_FOUND"
+    VIDEO_PUBLIC_SORT_RUNNING = "VIDEO_PUBLIC_SORT_RUNNING"
     VIDEO_TRANSCRIPT_DAILY_LIMIT = "VIDEO_TRANSCRIPT_DAILY_LIMIT"
     VIDEO_TRANSCRIPT_INVALID_TRANSITION = "VIDEO_TRANSCRIPT_INVALID_TRANSITION"
     VIDEO_TRANSCRIPT_NOT_FOUND = "VIDEO_TRANSCRIPT_NOT_FOUND"
@@ -931,6 +932,58 @@ class ProblemCode(StrEnum):
     VIDEO_TRANSLATION_SERVER_OFF = "VIDEO_TRANSLATION_SERVER_OFF"
     VIDEO_TRANSLATION_SHARING_OFF = "VIDEO_TRANSLATION_SHARING_OFF"
     VIDEO_TRANSLATION_TOO_LONG = "VIDEO_TRANSLATION_TOO_LONG"
+
+
+class PublicVideoTopic(StrEnum):
+    FEELINGS = "FEELINGS"
+    CHARACTER = "CHARACTER"
+    PEOPLE = "PEOPLE"
+    HOME = "HOME"
+    FOOD = "FOOD"
+    CLOTHES = "CLOTHES"
+    HEALTH = "HEALTH"
+    SCHOOL = "SCHOOL"
+    WORK = "WORK"
+    MONEY = "MONEY"
+    TRAVEL = "TRAVEL"
+    NATURE = "NATURE"
+    ANIMALS = "ANIMALS"
+    ARTS = "ARTS"
+    SPORTS = "SPORTS"
+    TECHNOLOGY = "TECHNOLOGY"
+    LAW = "LAW"
+    CULTURE = "CULTURE"
+    OTHER = "OTHER"
+
+
+class CaptionKind(StrEnum):
+    MANUAL = "MANUAL"
+    GENERATED = "GENERATED"
+
+
+class Kind16(StrEnum):
+    TALK = "TALK"
+    INTERVIEW = "INTERVIEW"
+    NEWS = "NEWS"
+    VLOG = "VLOG"
+    LESSON = "LESSON"
+    STORY = "STORY"
+    SONG = "SONG"
+
+
+class LengthBand(StrEnum):
+    SHORT = "SHORT"
+    MEDIUM = "MEDIUM"
+    LONG = "LONG"
+
+
+class Level(StrEnum):
+    A1 = "A1"
+    A2 = "A2"
+    B1 = "B1"
+    B2 = "B2"
+    C1 = "C1"
+    C2 = "C2"
 
 
 class Topic(StrEnum):
@@ -952,6 +1005,28 @@ class Topic(StrEnum):
     TECHNOLOGY = "TECHNOLOGY"
     LAW = "LAW"
     CULTURE = "CULTURE"
+
+
+class PublicVideoView(BaseModel):
+    model_config = ConfigDict(
+        extra="ignore",
+        populate_by_name=True,
+    )
+    caption_kind: Annotated[CaptionKind, Field(alias="captionKind")]
+    caption_kind_known: Annotated[bool, Field(alias="captionKindKnown")]
+    channel_name: Annotated[str | None, Field(alias="channelName")] = None
+    duration_seconds: Annotated[int | None, Field(alias="durationSeconds")] = None
+    kind: Kind16 | None = None
+    language: str
+    learners: int
+    length_band: Annotated[LengthBand | None, Field(alias="lengthBand")] = None
+    level: Level | None = None
+    spoken_language: Annotated[str | None, Field(alias="spokenLanguage")] = None
+    title: str
+    topic: Topic | None = None
+    transcript_id: Annotated[str, Field(alias="transcriptId")]
+    translate_to: Annotated[str | None, Field(alias="translateTo")] = None
+    video_id: Annotated[str, Field(alias="videoId")]
 
 
 class QuestionContent(BaseModel):

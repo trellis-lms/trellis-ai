@@ -1,15 +1,15 @@
-"""An unclear video gets no group."""
+"""Every video with something to read gets a kind and a topic; only a clear lead is sure."""
 
 import pytest
 
 from tests.trellis_video_public_sort.fakes import SPOKEN, FakeEmbedder, FakeVocabulary, video
-from trellis_sdk.generated.models.common import Topic
-from trellis_sdk.generated.models.public_video import Level, RecordVideoGroupsRequest
+from trellis_sdk.generated.models.common import Level, Topic
+from trellis_sdk.generated.models.public_video import RecordVideoGroupsRequest
 from trellis_video_public_sort.classifier import VideoClassifier
 from trellis_video_public_sort.kinds import KIND_DESCRIPTIONS
 from trellis_video_public_sort.language import LangidDetector
 from trellis_video_public_sort.level import LevelEstimator
-from trellis_video_public_sort.model import VideoKind
+from trellis_video_public_sort.model import Outcome, VideoKind
 from trellis_video_public_sort.sorter import VideoSorter
 from trellis_video_public_sort.topics import TOPIC_DESCRIPTIONS
 
@@ -25,22 +25,40 @@ def test_every_kind_and_topic_of_the_contract_can_be_chosen() -> None:
         RecordVideoGroupsRequest.model_validate({"kind": kind})
 
 
-def test_a_clear_lead_gets_the_group() -> None:
-    assert _classifier(VLOG=0.6, TALK=0.4, HOME=0.6, FOOD=0.3).classify(video()) == (
-        VideoKind.VLOG,
-        Topic.HOME,
-    )
+def test_a_clear_lead_is_sorted() -> None:
+    found = _classifier(VLOG=0.6, TALK=0.4, HOME=0.6, FOOD=0.3).classify(video())
+
+    assert (found.outcome, found.kind, found.topic) == (Outcome.SORTED, VideoKind.VLOG, Topic.HOME)
 
 
-def test_a_close_call_gets_no_group() -> None:
-    scores = _classifier(VLOG=0.6, TALK=0.55, HOME=0.6, FOOD=0.55)
+@pytest.mark.parametrize(("talk", "food"), [(0.55, 0.3), (0.4, 0.55)])
+def test_a_close_call_is_still_answered_as_a_guess(talk: float, food: float) -> None:
+    found = _classifier(VLOG=0.6, TALK=talk, HOME=0.6, FOOD=food).classify(video())
 
-    assert scores.classify(video()) == (None, None)
+    assert (found.outcome, found.kind, found.topic) == (Outcome.GUESSED, VideoKind.VLOG, Topic.HOME)
+    assert [score.answer for score in found.topics] == [Topic.HOME, Topic.FOOD]
 
 
-@pytest.mark.parametrize(("title", "text"), [("", SPOKEN), ("A title", "[music] " * 100 + "Yeah.")])
-def test_a_video_without_a_title_or_speech_is_not_classified(title: str, text: str) -> None:
-    assert _classifier(SONG=1.0, ARTS=1.0).classify(video(title=title, text=text)) == (None, None)
+def test_too_little_speech_is_guessed_from_the_title_alone() -> None:
+    embedder = FakeEmbedder({"SONG": 1.0, "ARTS": 1.0})
+    classifier = VideoClassifier(embedder, kind_margin=0.11, topic_margin=0.1)
+
+    found = classifier.classify(video(text="[music] " * 100 + "Yeah."))
+
+    assert (found.outcome, found.topic, found.title_only) == (Outcome.GUESSED, Topic.ARTS, True)
+    assert not any("Yeah" in query for query in embedder.queries)
+
+
+def test_speech_without_a_title_is_a_guess() -> None:
+    found = _classifier(SONG=1.0, ARTS=1.0).classify(video(title=""))
+
+    assert (found.outcome, found.topic) == (Outcome.GUESSED, Topic.ARTS)
+
+
+def test_without_a_title_and_speech_nothing_can_be_sorted() -> None:
+    found = _classifier(SONG=1.0, ARTS=1.0).classify(video(title=" ", text="Yeah."))
+
+    assert (found.outcome, found.kind, found.topic) == (Outcome.NOT_SORTABLE, None, None)
 
 
 @pytest.mark.parametrize(

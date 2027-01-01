@@ -84,7 +84,7 @@ class VideoPublicSortWorker(WorkerDefinition):
         availability: AvailabilityLookup,
         client: TrellisClient,
     ) -> SortPublicVideo[TxT]:
-        sink = SdkGroupSink(client.public_video)
+        sink = SdkGroupSink(client.public_video, sorter.margins)
         return SortPublicVideo(inbox, sorter, availability, sink, ctx.report)
 
     @staticmethod
