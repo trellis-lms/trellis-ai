@@ -81,3 +81,38 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 7
+
+  publish-image:
+    name: Publish images
+    needs: python
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Its compose file names the workers and build-workers.sh builds them.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: trellis-lms/trellis-backend
+          ref: main
+          path: trellis-backend
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # build-workers.sh calls `docker buildx` from a step; only actions are given the cache variables.
+      - uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5 # v4.1.0
+      - name: Build and push
+        env:
+          TRELLIS_IMAGE_REGISTRY: ghcr.io/trellis-lms
+        run: >-
+          TRELLIS_IMAGE_VERSION="${GITHUB_SHA::7}"
+          sh trellis-backend/build-logic/deploy/build-workers.sh . "$GITHUB_SHA"
